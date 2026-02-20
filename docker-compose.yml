@@ -1,0 +1,73 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: automotive_db
+      MYSQL_ROOT_PASSWORD: root_password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot_password"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:alpine
+    restart: always
+    ports:
+      - "6379:6379"
+
+  backend:
+    build: 
+      context: ./Automotive_service/Automotive
+    volumes:
+      - ./Automotive_service/Automotive:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql://root:root_password@db:3306/automotive_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - SECRET_KEY=your_secret_key
+      - DEBUG=True
+      - PYTHONPATH=/app 
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  # NEW: Worker to handle the actual checkout emails/logic
+  worker:
+    build: 
+      context: ./Automotive_service/Automotive
+    command: celery -A Automotive worker --loglevel=info
+    volumes:
+      - ./Automotive_service/Automotive:/app
+    environment:
+      - DATABASE_URL=mysql://root:root_password@db:3306/automotive_db
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - EMAIL_USER=${EMAIL_USER}
+      - EMAIL_PASSWORD=${EMAIL_PASSWORD}
+    depends_on:
+      - db
+      - redis
+      - backend
+
+  frontend:
+    build: ./automart-frontend
+    volumes:
+      - ./automart-frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mysql_data:
