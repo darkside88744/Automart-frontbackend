@@ -71,7 +71,7 @@ WSGI_APPLICATION = 'Automotive.wsgi.application'
 # This looks for DATABASE_URL; if not found, it defaults to the 'db' container
 DATABASES = {
     'default': dj_database_url.config(
-        default=os.getenv('DATABASE_URL', 'mysql://root:root_password@carservice-db:3306/automotive_db'),
+        default=os.getenv('DATABASE_URL', 'mysql://root:root_password@carservice-db:3307/automotive_db'),
         conn_max_age=600,
     )
 }
