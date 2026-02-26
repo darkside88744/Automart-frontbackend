@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { loadStripe } from '@stripe/stripe-js';
 import { Elements, CardElement, useStripe, useElements } from '@stripe/react-stripe-js';
+import { ShieldCheck, Lock, CreditCard, ChevronRight, X, Activity } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../api';
 
 // Replace with your actual Stripe Publishable Key
@@ -13,12 +15,10 @@ const PaymentForm = ({ bookingId, onSuccess, onCancel }) => {
     const [errorMessage, setErrorMessage] = useState(null);
     const [bookingAmount, setBookingAmount] = useState(null);
 
-    // Fetch the booking details to show the amount to the user
     useEffect(() => {
         const fetchAmount = async () => {
             try {
                 const { data } = await api.get(`/bookings/${bookingId}/`);
-                // Use final_amount if admin has set it, otherwise total_amount
                 setBookingAmount(data.final_amount || data.total_amount);
             } catch (err) {
                 console.error("Error fetching booking amount:", err);
@@ -35,18 +35,13 @@ const PaymentForm = ({ bookingId, onSuccess, onCancel }) => {
         setErrorMessage(null);
 
         try {
-            // 1. Create Payment Intent on Django Backend
             const { data } = await api.post(`/bookings/${bookingId}/create_payment_intent/`);
             const clientSecret = data.clientSecret;
 
-            // 2. Confirm Payment on the Frontend
             const result = await stripe.confirmCardPayment(clientSecret, {
                 payment_method: {
                     card: elements.getElement(CardElement),
-                    billing_details: {
-                        // Optional: Pass the authenticated user's email/name if available
-                        name: 'Customer', 
-                    },
+                    billing_details: { name: 'Apex Customer' },
                 },
             });
 
@@ -55,82 +50,151 @@ const PaymentForm = ({ bookingId, onSuccess, onCancel }) => {
                 setLoading(false);
             } else {
                 if (result.paymentIntent.status === 'succeeded') {
-                    // 3. Verify Payment with Backend to update status to 'PAID'
                     const verifyRes = await api.post(`/bookings/${bookingId}/verify_payment/`, {
                         payment_intent_id: result.paymentIntent.id,
                     });
-
                     if (verifyRes.data.status === 'Payment Verified') {
                         onSuccess();
                     }
                 }
             }
         } catch (err) {
-            console.error("Stripe Error:", err);
-            // Check if backend returned a specific error (like "Amount not set")
-            const msg = err.response?.data?.error || "Payment failed to initialize.";
+            const msg = err.response?.data?.error || "Transaction Protocol Failed.";
             setErrorMessage(msg);
             setLoading(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="bg-white p-6 rounded-lg shadow-xl max-w-md mx-auto w-full">
-            <h2 className="text-2xl font-bold mb-2 text-gray-800">Complete Payment</h2>
-            <p className="text-gray-600 mb-6">
-                Total Amount: <span className="font-bold text-blue-600">₹{bookingAmount || '...'}</span>
-            </p>
-            
-            <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Card Details</label>
-                <div className="p-4 border border-gray-300 rounded-md bg-white shadow-sm">
-                    <CardElement options={{
-                        style: {
-                            base: {
-                                fontSize: '16px',
-                                color: '#32325d',
-                                fontSmoothing: 'antialiased',
-                                '::placeholder': { color: '#aab7c4' },
-                            },
-                            invalid: { color: '#fa755a', iconColor: '#fa755a' },
-                        },
-                    }} />
+        <motion.div 
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            className="relative w-full max-w-xl bg-white rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.25)] border border-slate-200"
+        >
+            {/* Header / Brand Bar */}
+            <div className="bg-slate-950 p-8 text-white relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-600/20 rounded-full blur-3xl"></div>
+                
+                <div className="relative z-10 flex justify-between items-start">
+                    <div>
+                        <div className="flex items-center gap-2 mb-4">
+                            <ShieldCheck size={16} className="text-indigo-400" />
+                            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-indigo-400">Secure Encrypted Session</span>
+                        </div>
+                        <h2 className="text-3xl font-black tracking-tight uppercase italic">Checkout<span className="text-indigo-500">.</span></h2>
+                    </div>
+                    <button 
+                        onClick={onCancel}
+                        className="p-3 bg-white/5 hover:bg-white/10 rounded-2xl transition-colors text-slate-400"
+                    >
+                        <X size={20} />
+                    </button>
+                </div>
+
+                <div className="mt-8 flex items-end justify-between">
+                    <div>
+                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Total Liability</p>
+                        <div className="text-4xl font-bold tracking-tighter">
+                            ₹{bookingAmount ? Number(bookingAmount).toLocaleString('en-IN') : '---'}
+                        </div>
+                    </div>
+                    <div className="text-right">
+                        <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-1">Asset ID</p>
+                        <p className="text-xs font-mono text-indigo-400">#{bookingId.toString().padStart(6, '0')}</p>
+                    </div>
                 </div>
             </div>
 
-            {errorMessage && (
-                <div className="bg-red-50 border-l-4 border-red-500 p-3 mb-4">
-                    <p className="text-red-700 text-sm">{errorMessage}</p>
-                </div>
-            )}
+            {/* Form Body */}
+            <form onSubmit={handleSubmit} className="p-8 md:p-10 space-y-8">
+                <div>
+                    <div className="flex items-center gap-2 mb-6">
+                        <div className="h-[1px] flex-grow bg-slate-100"></div>
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] px-4">Payment Method</span>
+                        <div className="h-[1px] flex-grow bg-slate-100"></div>
+                    </div>
 
-            <div className="flex gap-3">
-                <button
-                    type="submit"
-                    disabled={!stripe || loading || !bookingAmount}
-                    className="flex-2 bg-blue-600 text-white px-6 py-2.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors disabled:bg-gray-400"
-                >
-                    {loading ? "Processing..." : `Pay ₹${bookingAmount || ''}`}
-                </button>
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="flex-1 bg-gray-100 text-gray-700 px-4 py-2.5 rounded-lg font-semibold hover:bg-gray-200 transition-colors"
-                >
-                    Cancel
-                </button>
-            </div>
-            <p className="mt-4 text-xs text-center text-gray-400">
-                Secure payment powered by Stripe
-            </p>
-        </form>
+                    <div className="space-y-2">
+                        <label className="flex items-center gap-2 text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">
+                            <CreditCard size={12} /> Card Configuration
+                        </label>
+                        <div className="group transition-all duration-300 border-2 border-slate-100 rounded-2xl p-4 bg-slate-50/50 focus-within:border-indigo-500/30 focus-within:bg-white focus-within:shadow-lg focus-within:shadow-indigo-500/5">
+                            <CardElement options={{
+                                style: {
+                                    base: {
+                                        fontSize: '16px',
+                                        color: '#0f172a', // slate-900
+                                        fontFamily: 'system-ui, sans-serif',
+                                        '::placeholder': { color: '#94a3b8' },
+                                    },
+                                    invalid: { color: '#ef4444' },
+                                },
+                            }} />
+                        </div>
+                    </div>
+                </div>
+
+                {errorMessage && (
+                    <motion.div 
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="flex items-center gap-3 p-4 bg-red-50 rounded-2xl border border-red-100 text-red-600"
+                    >
+                        <Activity size={18} />
+                        <p className="text-xs font-bold uppercase tracking-tight">{errorMessage}</p>
+                    </motion.div>
+                )}
+
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <button
+                        type="submit"
+                        disabled={!stripe || loading || !bookingAmount}
+                        className="flex-[2] relative group overflow-hidden bg-slate-950 text-white px-8 py-5 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all active:scale-[0.98] disabled:bg-slate-200 disabled:text-slate-400 shadow-xl shadow-slate-900/20"
+                    >
+                        <span className="relative z-10 flex items-center justify-center gap-3">
+                            {loading ? "Processing Encryption..." : "Execute Payment"}
+                            {!loading && <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />}
+                        </span>
+                        {!loading && <div className="absolute inset-0 bg-indigo-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>}
+                    </button>
+                    
+                    <button
+                        type="button"
+                        onClick={onCancel}
+                        className="flex-1 px-8 py-5 bg-slate-50 text-slate-500 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-slate-100 transition-all"
+                    >
+                        Abort
+                    </button>
+                </div>
+
+                <div className="flex items-center justify-center gap-6 pt-4">
+                    <div className="flex items-center gap-2 opacity-30 grayscale hover:grayscale-0 transition-all cursor-default">
+                        <Lock size={12} />
+                        <span className="text-[9px] font-black uppercase tracking-widest">SSL_256BIT</span>
+                    </div>
+                    <div className="h-4 w-[1px] bg-slate-200"></div>
+                    <div className="flex items-center gap-2 opacity-30 grayscale hover:grayscale-0 transition-all cursor-default">
+                        <CreditCard size={12} />
+                        <span className="text-[9px] font-black uppercase tracking-widest">PCI_COMPLIANT</span>
+                    </div>
+                </div>
+            </form>
+        </motion.div>
     );
 };
 
-// Main Export that provides the Stripe Context
 const Checkout = ({ bookingId, onSuccess, onCancel }) => {
     return (
-        <div className="fixed inset-0 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6">
+            {/* Backdrop with extreme blur to match Homepage blobs */}
+            <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={onCancel}
+                className="absolute inset-0 bg-slate-950/40 backdrop-blur-xl"
+            />
+            
             <Elements stripe={stripePromise}>
                 <PaymentForm 
                     bookingId={bookingId} 

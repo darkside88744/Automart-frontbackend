@@ -3,6 +3,18 @@ import api from '../api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { motion, AnimatePresence } from 'framer-motion';
+import { 
+  FileText, 
+  Search, 
+  Calendar, 
+  ChevronDown, 
+  Download, 
+  Edit3, 
+  X, 
+  Activity,
+  ShieldCheck,
+  Wrench
+} from 'lucide-react';
 
 const ServiceHistory = () => {
   const [history, setHistory] = useState([]);
@@ -85,7 +97,6 @@ const ServiceHistory = () => {
     }
   };
 
-  // --- PDF LOGIC ---
   const handleDownloadSequence = async (record) => {
     generateIndividualPDF(record);
     if (record.attachment_url) {
@@ -126,7 +137,7 @@ const ServiceHistory = () => {
       head: [['Description', 'Quantity', 'Amount']],
       body: [[record.services_rendered, '1', `INR ${record.total_paid}`]],
       theme: 'striped',
-      headStyles: { fillColor: [225, 29, 72] }
+      headStyles: { fillColor: [79, 70, 229] }
     });
 
     const finalY = doc.lastAutoTable.finalY + 20;
@@ -157,88 +168,112 @@ const ServiceHistory = () => {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-white flex flex-col items-center justify-center">
-      <div className="w-16 h-16 border-[4px] border-slate-900 border-t-red-600 rounded-full animate-spin mb-4"></div>
-      <p className="font-black text-[10px] uppercase tracking-[0.3em] text-slate-400">Syncing_Records...</p>
+    <div className="min-h-screen bg-[#f8fafc] flex flex-col items-center justify-center">
+      <div className="w-12 h-12 border-[3px] border-slate-200 border-t-indigo-600 rounded-full animate-spin mb-4"></div>
+      <p className="font-bold text-[10px] uppercase tracking-[0.3em] text-slate-400">Synchronizing_Archive</p>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] text-slate-900 pb-20 px-6 pt-24 font-mono">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#f8fafc] text-slate-950 pb-20 px-4 md:px-8 pt-24 font-sans selection:bg-indigo-100 selection:text-indigo-700">
+      <div className="max-w-6xl mx-auto">
         
         {/* HEADER SECTION */}
-        <header className="flex flex-col md:flex-row justify-between items-end mb-16 gap-8 border-b-4 border-slate-900 pb-10">
-          <div>
-            <span className="bg-red-600 text-white text-[10px] px-3 py-1 font-black uppercase tracking-widest mb-4 inline-block">System_Archive_V2</span>
-            <h1 className="text-7xl font-black tracking-tighter uppercase leading-[0.8] mb-2">
-              Service <br /> <span className="text-transparent" style={{ WebkitTextStroke: '1.5px #0f172a' }}>Logbook.</span>
+        <header className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-12 gap-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+               <div className="h-[2px] w-8 bg-indigo-600 rounded-full" />
+               <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-indigo-600">Primary_Registry_v2.0</span>
+            </div>
+            <h1 className="text-4xl md:text-7xl font-black tracking-tighter uppercase leading-none">
+              Service <br /> <span className="text-indigo-600">Logbook.</span>
             </h1>
           </div>
           <button 
             onClick={generatePDF} 
-            className="group relative bg-slate-900 text-white px-10 py-5 text-[10px] font-black uppercase tracking-widest hover:bg-red-600 transition-all flex items-center gap-3 overflow-hidden shadow-[8px_8px_0_0_#e2e8f0]"
+            className="w-full lg:w-auto bg-slate-950 text-white px-8 py-4 text-[11px] font-bold uppercase tracking-widest rounded-2xl hover:bg-indigo-600 transition-all flex items-center justify-center gap-3 shadow-xl shadow-slate-200"
           >
-            <span className="relative z-10">Download Master CSV/PDF</span>
-            <div className="absolute inset-0 bg-red-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+            <Download size={16} />
+            Export Master Archive
           </button>
         </header>
 
-        {/* INDUSTRIAL FILTERS */}
-        <div className="grid md:grid-cols-3 gap-6 mb-12">
-          {[
-            { label: 'Filter_By_Identity', val: searchQuery, set: setSearchQuery, type: 'text', placeholder: 'Search...' },
-            { label: 'Start_Deployment', val: startDate, set: setStartDate, type: 'date' },
-            { label: 'End_Deployment', val: endDate, set: setEndDate, type: 'date' }
-          ].map((field) => (
-            <div key={field.label} className="group relative bg-white border-2 border-slate-200 p-4 hover:border-slate-900 transition-colors shadow-sm">
-              <label className="absolute -top-3 left-4 px-2 bg-white text-[9px] font-black text-slate-400 group-hover:text-red-600 uppercase tracking-widest z-10 transition-colors">
-                {field.label}
-              </label>
-              <input 
-                type={field.type}
-                placeholder={field.placeholder}
-                className="w-full bg-transparent text-[11px] font-black uppercase outline-none pt-1"
-                value={field.val}
-                onChange={(e) => field.set(e.target.value)}
-              />
-            </div>
-          ))}
+        {/* SEARCH & FILTERS */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+          <div className="relative group">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={16} />
+            <input 
+              type="text"
+              placeholder="Search Identity/Vehicle..."
+              className="w-full bg-white border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-xs font-bold uppercase tracking-wider outline-none focus:border-indigo-600 transition-all shadow-sm"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+          <div className="relative group">
+            <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <input 
+              type="date"
+              className="w-full bg-white border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-xs font-bold uppercase outline-none focus:border-indigo-600 transition-all shadow-sm"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </div>
+          <div className="relative group">
+            <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+            <input 
+              type="date"
+              className="w-full bg-white border border-slate-200 rounded-2xl py-4 pl-12 pr-4 text-xs font-bold uppercase outline-none focus:border-indigo-600 transition-all shadow-sm"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </div>
         </div>
 
-        {/* LOGBOOK ENTRIES */}
-        <div className="space-y-6">
+        {/* LOG ENTRIES */}
+        <div className="space-y-4">
           {filteredHistory.length > 0 ? filteredHistory.map((record) => {
             const isOpen = expandedId === record.id;
             return (
-              <div key={record.id} className={`group bg-white border-2 transition-all duration-300 overflow-hidden ${isOpen ? 'border-slate-900 shadow-[12px_12px_0_0_#f1f5f9]' : 'border-slate-100 hover:border-slate-300 shadow-sm'}`}>
-                
-                {/* LIST ITEM HEADER */}
-                <div onClick={() => setExpandedId(isOpen ? null : record.id)} className="p-8 flex flex-col md:flex-row items-center justify-between cursor-pointer gap-6">
-                  <div className="flex gap-8 items-center w-full md:w-auto">
-                    <div className={`w-16 h-16 flex flex-col items-center justify-center border-2 transition-colors ${isOpen ? 'bg-slate-900 border-slate-900 text-white' : 'bg-slate-50 border-slate-100 text-slate-400'}`}>
+              <div 
+                key={record.id} 
+                className={`bg-white border transition-all duration-300 rounded-[2rem] overflow-hidden ${
+                  isOpen ? 'border-indigo-600 shadow-2xl shadow-indigo-100' : 'border-slate-200 hover:border-slate-300 shadow-sm'
+                }`}
+              >
+                {/* HEADER */}
+                <div 
+                  onClick={() => setExpandedId(isOpen ? null : record.id)} 
+                  className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between cursor-pointer gap-6"
+                >
+                  <div className="flex gap-6 items-center w-full md:w-auto">
+                    <div className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center transition-colors ${
+                      isOpen ? 'bg-indigo-600 text-white' : 'bg-slate-50 text-slate-400'
+                    }`}>
                       <span className="text-xl font-black">{new Date(record.completion_date).getDate()}</span>
                       <span className="text-[8px] font-black uppercase">{new Date(record.completion_date).toLocaleString('en-US', {month: 'short'})}</span>
                     </div>
                     <div>
-                      <h3 className="font-black uppercase tracking-tighter text-2xl group-hover:text-red-600 transition-colors">
-                        {record.vehicle_make} {record.vehicle_name || record.vehicle?.model}
+                      <h3 className="font-black uppercase tracking-tight text-xl md:text-2xl">
+                        {record.vehicle_make} <span className="text-indigo-600">{record.vehicle_name || record.vehicle?.model}</span>
                       </h3>
-                      <div className="flex items-center gap-3">
+                      <div className="flex flex-wrap items-center gap-3 mt-1">
                          <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Client: {record.user_username || "Standard_User"}</span>
-                         <span className="h-1 w-1 bg-slate-300 rounded-full"></span>
-                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">ID: {record.id}</span>
+                         <span className="hidden md:block h-1 w-1 bg-slate-300 rounded-full"></span>
+                         <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Entry_ID: {record.id}</span>
                       </div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-10 w-full md:w-auto justify-between md:justify-end">
-                    <div className="text-right">
-                      <p className="text-[8px] font-black text-slate-400 uppercase mb-1">Total_Settled</p>
-                      <span className="font-black italic text-3xl text-slate-900">₹{record.total_paid}</span>
+                  <div className="flex items-center gap-8 w-full md:w-auto justify-between md:justify-end border-t md:border-t-0 pt-4 md:pt-0">
+                    <div className="text-left md:text-right">
+                      <p className="text-[9px] font-black text-slate-400 uppercase mb-1">Total_Settled</p>
+                      <span className="font-black text-2xl text-slate-900">₹{record.total_paid}</span>
                     </div>
-                    <div className={`p-2 rounded-full border border-slate-100 transition-transform duration-500 ${isOpen ? 'rotate-180 bg-slate-900 text-white' : ''}`}>
-                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M19 9l-7 7-7-7" /></svg>
+                    <div className={`w-10 h-10 rounded-full border border-slate-100 flex items-center justify-center transition-all duration-500 ${
+                      isOpen ? 'rotate-180 bg-slate-950 text-white' : 'bg-white text-slate-900'
+                    }`}>
+                      <ChevronDown size={18} />
                     </div>
                   </div>
                 </div>
@@ -246,57 +281,71 @@ const ServiceHistory = () => {
                 {/* EXPANDABLE PROFILE */}
                 <AnimatePresence>
                   {isOpen && (
-                    <motion.div initial={{height: 0, opacity: 0}} animate={{height: 'auto', opacity: 1}} exit={{height: 0, opacity: 0}} className="overflow-hidden border-t-2 border-slate-50">
-                      <div className="p-8 bg-[#FAFAFA]">
-                        
+                    <motion.div 
+                      initial={{height: 0, opacity: 0}} 
+                      animate={{height: 'auto', opacity: 1}} 
+                      exit={{height: 0, opacity: 0}} 
+                      className="overflow-hidden border-t border-slate-50"
+                    >
+                      <div className="p-6 md:p-8 bg-slate-50/50">
                         {/* DATA GRID */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                             {[
-                                {label: 'Odometer_Log', val: `${record.odometer_reading || 0} KM`},
-                                {label: 'Hardware_Swaps', val: record.parts_replaced || 'None_Logged'},
-                                {label: 'Technician_ID', val: 'SYS_ADMIN'},
-                                {label: 'Registry_Status', val: 'Verified', color: 'text-emerald-600'}
+                                {label: 'Odometer_Log', val: `${record.odometer_reading || 0} KM`, icon: <Activity size={14}/>},
+                                {label: 'Hardware_Swaps', val: record.parts_replaced || 'None_Logged', icon: <Wrench size={14}/>},
+                                {label: 'Technician', val: 'SYS_ADMIN', icon: <ShieldCheck size={14}/>},
+                                {label: 'Status', val: 'Verified', color: 'text-emerald-600', icon: <Activity size={14}/>}
                             ].map(item => (
-                                <div key={item.label} className="bg-white p-5 border border-slate-200">
-                                    <p className="text-[8px] font-black uppercase text-slate-400 mb-2">{item.label}</p>
-                                    <p className={`text-xs font-black uppercase truncate ${item.color || 'text-slate-900'}`}>{item.val}</p>
+                                <div key={item.label} className="bg-white p-5 border border-slate-200 rounded-2xl shadow-sm">
+                                    <div className="flex items-center gap-2 text-slate-400 mb-2">
+                                      {item.icon}
+                                      <p className="text-[9px] font-black uppercase tracking-widest">{item.label}</p>
+                                    </div>
+                                    <p className={`text-xs font-bold uppercase truncate ${item.color || 'text-slate-900'}`}>{item.val}</p>
                                 </div>
                             ))}
                         </div>
 
-                        <div className="grid md:grid-cols-2 gap-12">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                           <div className="space-y-6">
                             <div>
-                                <p className="text-[10px] font-black uppercase text-red-600 mb-4 tracking-[0.2em] flex items-center gap-2">
-                                    <span className="w-8 h-[2px] bg-red-600"></span> Operations_Rendered
+                                <p className="text-[10px] font-black uppercase text-indigo-600 mb-4 tracking-widest flex items-center gap-2">
+                                  Operations_Rendered
                                 </p>
                                 <div className="flex flex-wrap gap-2">
-                                {record.services_rendered?.split(',').map((s, i) => (
-                                    <span key={i} className="text-[9px] bg-slate-900 text-white px-4 py-2 font-black uppercase italic transform -skew-x-12">
-                                    <div className="skew-x-12">{s.trim()}</div>
-                                    </span>
-                                ))}
+                                  {record.services_rendered?.split(',').map((s, i) => (
+                                      <span key={i} className="text-[10px] bg-slate-950 text-white px-4 py-2 font-bold uppercase rounded-lg">
+                                        {s.trim()}
+                                      </span>
+                                  ))}
                                 </div>
                             </div>
                             
                             <div>
                                 <p className="text-[10px] font-black uppercase text-slate-400 mb-2">Technical_Assessment</p>
-                                <div className="bg-white border-l-4 border-slate-900 p-6 shadow-sm">
-                                    <p className="text-xs font-medium leading-relaxed italic text-slate-600 uppercase">
-                                    " {record.admin_notes || "No diagnostic summary was submitted for this operation sequence."} "
+                                <div className="bg-white border-l-4 border-indigo-600 p-6 rounded-r-2xl shadow-sm">
+                                    <p className="text-sm font-medium leading-relaxed italic text-slate-600 uppercase">
+                                      "{record.admin_notes || "No diagnostic summary was submitted for this operation sequence."}"
                                     </p>
                                 </div>
                             </div>
                           </div>
                           
-                          <div className="flex flex-col justify-end gap-4">
-                            <button onClick={() => handleDownloadSequence(record)} className="group bg-red-600 text-white py-5 px-8 text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 transition-all flex items-center justify-between">
-                              Generate_Physical_Invoice 
-                              <svg className="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                          <div className="flex flex-col justify-end gap-3">
+                            <button 
+                              onClick={() => handleDownloadSequence(record)} 
+                              className="w-full bg-indigo-600 text-white py-5 px-8 text-[11px] font-bold uppercase tracking-widest rounded-2xl hover:bg-slate-950 transition-all flex items-center justify-between shadow-lg shadow-indigo-100"
+                            >
+                              Generate Invoice
+                              <Download size={16} />
                             </button>
                             {canEdit && (
-                              <button onClick={(e) => openEditModal(e, record)} className="border-2 border-slate-900 text-slate-900 py-5 px-8 text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 hover:text-white transition-all">
-                                Revise_System_Entry
+                              <button 
+                                onClick={(e) => openEditModal(e, record)} 
+                                className="w-full border border-slate-200 bg-white text-slate-950 py-5 px-8 text-[11px] font-bold uppercase tracking-widest rounded-2xl hover:border-indigo-600 hover:text-indigo-600 transition-all flex items-center justify-between"
+                              >
+                                Revise Entry
+                                <Edit3 size={16} />
                               </button>
                             )}
                           </div>
@@ -308,8 +357,9 @@ const ServiceHistory = () => {
               </div>
             );
           }) : (
-            <div className="py-20 text-center border-2 border-dashed border-slate-200">
-                <p className="text-slate-400 font-black uppercase tracking-widest text-xs">No_Records_Found_In_Selected_Range</p>
+            <div className="py-24 text-center border-2 border-dashed border-slate-200 rounded-[3rem] bg-white">
+                <FileText className="mx-auto text-slate-200 mb-4" size={48} />
+                <p className="text-slate-400 font-bold uppercase tracking-widest text-xs">No_Records_Found_In_Selected_Range</p>
             </div>
           )}
         </div>
@@ -318,53 +368,48 @@ const ServiceHistory = () => {
       {/* --- ADMINISTRATIVE UPDATE MODAL --- */}
       <AnimatePresence>
         {showEditModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center px-6">
-            <motion.div initial={{opacity: 0}} animate={{opacity: 1}} exit={{opacity: 0}} className="fixed inset-0 bg-slate-950/90 backdrop-blur-md" onClick={() => setShowEditModal(false)} />
-            <motion.div initial={{y: 50, opacity: 0}} animate={{y: 0, opacity: 1}} exit={{y: 50, opacity: 0}} className="relative w-full max-w-2xl bg-white border-[6px] border-slate-900 shadow-2xl">
-              
-              <div className="bg-slate-900 p-8 text-white flex justify-between items-center">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{opacity: 0}} 
+              animate={{opacity: 1}} 
+              exit={{opacity: 0}} 
+              className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm" 
+              onClick={() => setShowEditModal(false)} 
+            />
+            <motion.div 
+              initial={{scale: 0.95, opacity: 0}} 
+              animate={{scale: 1, opacity: 1}} 
+              exit={{scale: 0.95, opacity: 0}} 
+              className="relative w-full max-w-lg bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100"
+            >
+              <div className="bg-slate-950 p-8 text-white flex justify-between items-center">
                 <div>
-                    <h2 className="font-black uppercase tracking-tighter text-2xl italic">System_Override</h2>
-                    <p className="text-[10px] font-black text-red-500 uppercase tracking-widest">Modify_Record: LOG-{selectedRecord?.id}</p>
+                    <h2 className="font-black uppercase tracking-tight text-2xl">System Update</h2>
+                    <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-widest mt-1">LOG-ID: {selectedRecord?.id}</p>
                 </div>
-                <button onClick={() => setShowEditModal(false)} className="w-10 h-10 border-2 border-white/20 hover:bg-red-600 hover:border-red-600 flex items-center justify-center transition-all">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12" /></svg>
+                <button onClick={() => setShowEditModal(false)} className="w-10 h-10 bg-white/10 rounded-full flex items-center justify-center hover:bg-red-500 transition-all">
+                    <X size={20} />
                 </button>
               </div>
 
-              <form onSubmit={handleUpdate} className="p-10 space-y-8">
-                {/* READ ONLY INFO */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 border-b border-slate-100 pb-8">
-                  {[
-                    {h: 'Client', v: selectedRecord?.user_username},
-                    {h: 'Make', v: selectedRecord?.vehicle_make},
-                    {h: 'Model', v: selectedRecord?.vehicle_name || selectedRecord?.vehicle?.model},
-                    {h: 'Core_Ops', v: selectedRecord?.services_rendered?.split(',')[0]}
-                  ].map(stat => (
-                    <div key={stat.h}>
-                        <p className="text-[8px] font-black uppercase text-slate-400 mb-1">{stat.h}</p>
-                        <p className="text-[10px] font-black uppercase truncate text-slate-900">{stat.v || 'N/A'}</p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid md:grid-cols-2 gap-8">
+              <form onSubmit={handleUpdate} className="p-8 space-y-6">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest block">Odometer_Update (KM)</label>
+                    <label className="text-[10px] font-bold uppercase text-slate-400 tracking-widest ml-1">Odometer (KM)</label>
                     <input 
                       type="number"
                       required
-                      className="w-full bg-slate-50 border-2 border-slate-200 p-4 text-xs font-black outline-none focus:border-red-600 transition-colors"
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-bold outline-none focus:border-indigo-600 transition-all"
                       value={editFormData.odometer_reading}
                       onChange={(e) => setEditFormData({...editFormData, odometer_reading: e.target.value})}
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest block">Component_Swaps</label>
+                    <label className="text-[10px] font-bold uppercase text-slate-400 tracking-widest ml-1">Parts Swapped</label>
                     <input 
                       type="text"
-                      className="w-full bg-slate-50 border-2 border-slate-200 p-4 text-xs font-black outline-none focus:border-red-600 transition-colors"
-                      placeholder="Identify hardware..."
+                      className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-bold outline-none focus:border-indigo-600 transition-all"
+                      placeholder="e.g. Brake Pads"
                       value={editFormData.parts_replaced}
                       onChange={(e) => setEditFormData({...editFormData, parts_replaced: e.target.value})}
                     />
@@ -372,19 +417,19 @@ const ServiceHistory = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase text-slate-500 tracking-widest block">Operational_Notes</label>
+                  <label className="text-[10px] font-bold uppercase text-slate-400 tracking-widest ml-1">Admin Notes</label>
                   <textarea 
                     rows="4"
-                    className="w-full bg-slate-50 border-2 border-slate-200 p-4 text-xs font-bold outline-none focus:border-red-600 transition-colors"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs font-bold outline-none focus:border-indigo-600 transition-all"
                     placeholder="Enter diagnostic summary..."
                     value={editFormData.admin_notes}
                     onChange={(e) => setEditFormData({...editFormData, admin_notes: e.target.value})}
                   />
                 </div>
 
-                <div className="flex gap-4 pt-4">
-                  <button type="button" onClick={() => setShowEditModal(false)} className="flex-1 py-5 border-2 border-slate-200 text-[10px] font-black uppercase tracking-widest hover:bg-slate-50 transition-colors">Discard_Changes</button>
-                  <button type="submit" className="flex-1 py-5 bg-red-600 text-white text-[10px] font-black uppercase tracking-widest hover:bg-slate-900 transition-all shadow-[6px_6px_0_0_#0f172a]">Push_System_Update</button>
+                <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                  <button type="button" onClick={() => setShowEditModal(false)} className="flex-1 py-4 border border-slate-200 text-[11px] font-bold uppercase rounded-xl hover:bg-slate-50">Cancel</button>
+                  <button type="submit" className="flex-1 py-4 bg-indigo-600 text-white text-[11px] font-bold uppercase rounded-xl hover:bg-slate-950 transition-all shadow-lg shadow-indigo-100">Commit Update</button>
                 </div>
               </form>
             </motion.div>

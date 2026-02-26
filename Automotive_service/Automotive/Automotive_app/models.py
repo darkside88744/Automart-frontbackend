@@ -126,6 +126,7 @@ class PartOrder(models.Model):
 
 # 7. Service History (The Logbook)
 class ServiceHistory(models.Model):
+    booking = models.OneToOneField(Booking, on_delete=models.SET_NULL, null=True, blank=True, related_name='history_record')
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE)
     services_rendered = models.TextField()
@@ -143,33 +144,29 @@ class ServiceHistory(models.Model):
 @receiver(post_save, sender=Booking)
 def create_service_history_on_completion(sender, instance, **kwargs):
     """
-    Triggered when a booking is saved. If status is 'COMPLETED', 
-    create a log in ServiceHistory.
+    Triggered when a booking is saved. Only creates history if 
+    status is COMPLETED and no record exists yet.
     """
     if instance.status == 'COMPLETED':
-        # Logic: Use final_amount if set, otherwise fallback to total_amount
-        actual_cost = instance.final_amount if instance.final_amount is not None else instance.total_amount
+        # 1. Use get_or_create logic based on the booking link
+        # This prevents the double-generation when payment_status updates
+        history_exists = ServiceHistory.objects.filter(booking=instance).exists()
         
-        # Check for existing entry to prevent duplicates
-        if not ServiceHistory.objects.filter(
-            user=instance.user, 
-            vehicle=instance.vehicle, 
-            completion_date__date=instance.appointment_time.date(),
-            total_paid=actual_cost
-        ).exists():
+        if not history_exists:
+            actual_cost = instance.final_amount if instance.final_amount is not None else instance.total_amount
             
-            # Use a simpler way to join services if signal fires before M2M is ready
-            # Note: In production, it's better to trigger this when payment is PAID
+            # Use prefetch logic or a fallback for M2M services
             service_list = instance.services.all()
             service_names = ", ".join([s.name for s in service_list]) if service_list else "General Service"
             
             ServiceHistory.objects.create(
+                booking=instance, # Link it here!
                 user=instance.user,
                 vehicle=instance.vehicle,
                 services_rendered=service_names,
                 total_paid=actual_cost,
                 odometer_reading=0, 
-                admin_notes=f"Auto-generated from Booking #{instance.id}. Billing finalized."
+                admin_notes=f"Auto-generated from Booking #{instance.id}."
             )
 
 # Add these fields to handle the staff roles

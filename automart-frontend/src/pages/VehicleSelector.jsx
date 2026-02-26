@@ -10,7 +10,8 @@ import {
     Hash, 
     Zap, 
     ShieldCheck, 
-    Database 
+    Database,
+    ArrowRight
 } from 'lucide-react';
 
 const VehicleSelector = () => {
@@ -23,7 +24,7 @@ const VehicleSelector = () => {
     useEffect(() => {
         const fetchCarData = async () => {
             setLoading(true);
-            // Simulating network latency for a "technical" feel
+            // Simulating technical synchronization delay
             setTimeout(() => {
                 setCarData(MOCK_CAR_DATA);
                 setLoading(false);
@@ -73,21 +74,27 @@ const VehicleSelector = () => {
 
     if (loading) {
         return (
-            <div className="min-h-screen flex flex-col items-center justify-center bg-[#f8fafc]">
+            <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50">
                 <div className="relative flex items-center justify-center">
-                    <div className="w-24 h-24 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                    <Database className="absolute text-indigo-600 animate-pulse" size={24} />
+                    <div className="w-20 h-20 border-4 border-slate-200 border-t-indigo-600 rounded-full animate-spin"></div>
+                    <Database className="absolute text-indigo-600 animate-pulse" size={20} />
                 </div>
-                <p className="mt-8 font-bold uppercase tracking-[0.4em] text-slate-500 text-[10px]">
-                    Accessing Central Chassis Database...
+                <p className="mt-8 font-bold uppercase tracking-[0.4em] text-slate-400 text-[10px]">
+                    Accessing Central Database
                 </p>
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen w-full bg-[#f8fafc] text-slate-950 relative overflow-hidden flex flex-col items-center justify-center px-6 py-20 selection:bg-indigo-100 selection:text-indigo-700">            
+        <div className="min-h-screen w-full bg-slate-50 text-slate-950 relative overflow-hidden flex flex-col items-center justify-center px-4 sm:px-6 py-12 md:py-20 selection:bg-indigo-100 selection:text-indigo-700">            
             
+            {/* AMBIENT BACKGROUND */}
+            <div className="fixed inset-0 z-0 pointer-events-none">
+                <div className="absolute top-0 right-0 w-full md:w-[600px] h-[600px] bg-indigo-100/30 rounded-full blur-[120px]" />
+                <div className="absolute bottom-0 left-0 w-full md:w-[500px] h-[500px] bg-slate-200/50 rounded-full blur-[100px]" />
+            </div>
+
             {/* NOISE OVERLAY */}
             <div className="fixed inset-0 z-0 pointer-events-none opacity-[0.03] bg-[url('https://grainy-gradients.vercel.app/noise.svg')]" />
 
@@ -98,31 +105,31 @@ const VehicleSelector = () => {
                 className="relative z-10 w-full max-w-4xl"
             >
                 {/* HEADER SECTION */}
-                <header className="mb-10 space-y-4">
-                    <div className="flex items-center gap-4">
-                        <div className="h-[2px] w-12 bg-indigo-600 rounded-full" />
-                        <span className="text-[11px] font-black uppercase tracking-[0.4em] text-indigo-600/80">Configuration Protocol</span>
+                <header className="mb-8 md:mb-10 space-y-4 text-center md:text-left px-2">
+                    <div className="flex items-center justify-center md:justify-start gap-4">
+                        <div className="h-[2px] w-8 md:w-12 bg-indigo-600 rounded-full" />
+                        <span className="text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-indigo-600/80">Configuration Protocol</span>
                     </div>
-                    <h1 className="text-5xl md:text-7xl font-black tracking-tighter uppercase leading-none">
+                    <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tighter uppercase leading-[0.9]">
                         Asset <span className="text-indigo-600">Registration.</span>
                     </h1>
-                    <p className="text-slate-500 font-medium text-sm md:text-base max-w-md">
+                    <p className="text-slate-500 font-medium text-sm md:text-base max-w-md mx-auto md:mx-0">
                         Calibrate your digital garage parameters to sync your vehicle with global service logs.
                     </p>
                 </header>
 
-                <div className="bg-white border border-slate-200 rounded-[2.5rem] shadow-xl shadow-slate-200/50 p-8 md:p-12">
+                <div className="bg-white border border-slate-200 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl shadow-slate-200/60 p-6 md:p-12">
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10">
                         {/* BRAND SELECT */}
-                        <div className="space-y-4">
-                            <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                        <div className="space-y-3">
+                            <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                                 <ShieldCheck size={14} className="text-indigo-600" />
                                 01. Manufacturer
                             </label>
                             <div className="relative group">
                                 <select 
-                                    className="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none appearance-none cursor-pointer"
+                                    className="w-full p-4 md:p-5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-sm md:text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none appearance-none cursor-pointer"
                                     onChange={(e) => setSelection({...selection, make: e.target.value, model: ''})}
                                     value={selection.make}
                                 >
@@ -131,20 +138,20 @@ const VehicleSelector = () => {
                                         <option key={make} value={make}>{make}</option>
                                     ))}
                                 </select>
-                                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={20} />
+                                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
                             </div>
                         </div>
 
                         {/* MODEL SELECT */}
-                        <div className="space-y-4">
-                            <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                        <div className="space-y-3">
+                            <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                                 <Zap size={14} className="text-indigo-600" />
                                 02. Model Series
                             </label>
                             <div className="relative group">
                                 <select 
                                     disabled={!selection.make} 
-                                    className={`w-full p-5 border rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-base transition-all outline-none appearance-none ${!selection.make ? 'bg-slate-100 border-slate-100 text-slate-300' : 'bg-slate-50 border-slate-200 focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 cursor-pointer'}`}
+                                    className={`w-full p-4 md:p-5 border rounded-xl md:rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-sm md:text-base transition-all outline-none appearance-none ${!selection.make ? 'bg-slate-100 border-slate-100 text-slate-300' : 'bg-slate-50 border-slate-200 focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 cursor-pointer'}`}
                                     onChange={(e) => setSelection({...selection, model: e.target.value})}
                                     value={selection.model}
                                 >
@@ -153,13 +160,13 @@ const VehicleSelector = () => {
                                         <option key={model} value={model}>{model}</option>
                                     ))}
                                 </select>
-                                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={20} />
+                                <ChevronDown className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={18} />
                             </div>
                         </div>
 
                         {/* YEAR INPUT */}
-                        <div className="space-y-4">
-                            <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                        <div className="space-y-3">
+                            <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                                 <Calendar size={14} className="text-indigo-600" />
                                 03. Production Year
                             </label>
@@ -168,22 +175,22 @@ const VehicleSelector = () => {
                                 placeholder="YYYY" 
                                 min="1990"
                                 max="2026"
-                                className="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none"
+                                className="w-full p-4 md:p-5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-sm md:text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none"
                                 onChange={(e) => setSelection({...selection, year: e.target.value})}
                                 value={selection.year}
                             />
                         </div>
 
                         {/* LICENSE PLATE */}
-                        <div className="space-y-4">
-                            <label className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-slate-400 ml-1">
+                        <div className="space-y-3">
+                            <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-slate-400 ml-1">
                                 <Hash size={14} className="text-indigo-600" />
                                 04. Registration
                             </label>
                             <input 
                                 type="text" 
                                 placeholder="ABC-XXXX" 
-                                className="w-full p-5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none"
+                                className="w-full p-4 md:p-5 bg-slate-50 border border-slate-200 rounded-xl md:rounded-2xl text-slate-950 font-bold uppercase tracking-tight text-sm md:text-base focus:border-indigo-600 focus:bg-white focus:ring-4 focus:ring-indigo-50 transition-all outline-none"
                                 onChange={(e) => setSelection({...selection, license_plate: e.target.value})}
                                 value={selection.license_plate}
                             />
@@ -195,7 +202,7 @@ const VehicleSelector = () => {
                         <button 
                             onClick={handleConfirm}
                             disabled={isSaving}
-                            className="w-full bg-slate-950 text-white py-6 rounded-2xl text-[13px] font-bold uppercase tracking-[0.3em] hover:bg-indigo-600 transition-all duration-300 flex items-center justify-center gap-4 disabled:opacity-50 group shadow-lg shadow-indigo-100"
+                            className="w-full bg-slate-950 text-white py-5 md:py-6 rounded-xl md:rounded-2xl text-[12px] md:text-[13px] font-bold uppercase tracking-[0.3em] active:scale-[0.98] hover:bg-indigo-600 transition-all duration-300 flex items-center justify-center gap-4 disabled:opacity-50 group shadow-xl shadow-indigo-100"
                         >
                             {isSaving ? (
                                 <>
@@ -206,17 +213,17 @@ const VehicleSelector = () => {
                                 <>
                                     <Car size={18} />
                                     <span>Initialize Digital Garage</span>
-                                    <ArrowRight className="group-hover:translate-x-2 transition-transform" />
+                                    <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
                                 </>
                             )} 
                         </button>
                         
-                        <div className="mt-10 flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-slate-400 border-t border-slate-100 pt-8">
+                        <div className="mt-8 md:mt-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-slate-400 border-t border-slate-100 pt-8 text-center sm:text-left">
                             <div className="flex items-center gap-2">
-                                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></div>
                                 <span>Awaiting Config</span>
                             </div>
-                            <span className="bg-slate-100 px-3 py-1 rounded-full text-slate-500">Secure Channel v2.04</span>
+                            <span className="bg-slate-100 px-3 py-1 rounded-full text-slate-500">Secure AES-256 Protocol</span>
                         </div>
                     </div>
                 </div>
@@ -224,11 +231,5 @@ const VehicleSelector = () => {
         </div>
     );
 };
-
-const ArrowRight = ({ className }) => (
-    <svg className={`w-5 h-5 ${className}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-    </svg>
-);
 
 export default VehicleSelector;

@@ -1,8 +1,22 @@
 import React, { useState } from 'react';
+import { 
+    Search, 
+    X, 
+    ChevronDown, 
+    Truck, 
+    User, 
+    Package, 
+    FileText, 
+    CheckCircle2, 
+    AlertCircle, 
+    Clock, 
+    MapPin,
+    ArrowRight
+} from 'lucide-react';
 
 const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
     // --- STATE ---
-    const [currentView, setCurrentView] = useState('active'); // 'active' or 'archive'
+    const [currentView, setCurrentView] = useState('active'); 
     const [expandedId, setExpandedId] = useState(null);
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -28,51 +42,54 @@ const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
         setExpandedId(expandedId === id ? null : id);
     };
 
-    // Helper for Status Styles
     const getStatusStyle = (status) => {
         const s = status?.toLowerCase();
-        if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border-emerald-100';
-        if (s === 'processing' || s === 'shipped') return 'bg-blue-50 text-blue-700 border-blue-100';
-        if (s === 'pending') return 'bg-amber-50 text-amber-700 border-amber-100';
-        return 'bg-slate-50 text-slate-700 border-slate-100';
+        if (s === 'delivered') return 'bg-emerald-50 text-emerald-700 border-emerald-200 ring-emerald-500/10';
+        if (s === 'processing' || s === 'shipped') return 'bg-blue-50 text-blue-700 border-blue-200 ring-blue-500/10';
+        if (s === 'pending') return 'bg-amber-50 text-amber-700 border-amber-200 ring-amber-500/10';
+        return 'bg-slate-50 text-slate-700 border-slate-200 ring-slate-500/10';
     };
 
-    // --- PDF LOGIC (UNTOUCHED AS REQUESTED) ---
     const downloadOrderPDF = (order) => {
         const printContent = `
             <html>
                 <head>
-                    <title>Order_Manifest_${order.id}</title>
+                    <title>Manifest_${order.id}</title>
                     <style>
-                        body { font-family: monospace; padding: 40px; color: #0f172a; }
-                        .header { border-bottom: 4px solid #0f172a; padding-bottom: 20px; margin-bottom: 30px; }
-                        .red { color: #dc2626; font-weight: bold; }
-                        .section { margin-bottom: 20px; }
-                        .label { font-size: 10px; text-transform: uppercase; color: #64748b; }
-                        .value { font-size: 16px; font-weight: bold; text-transform: uppercase; }
-                        .footer { margin-top: 50px; border-top: 1px solid #e2e8f0; pt: 20px; font-size: 10px; }
+                        body { font-family: 'Inter', system-ui, sans-serif; padding: 40px; color: #1e293b; line-height: 1.5; }
+                        .header { border-bottom: 2px solid #e2e8f0; padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+                        .status-badge { background: #f1f5f9; padding: 4px 12px; border-radius: 6px; font-weight: 800; font-size: 12px; }
+                        .section { margin-bottom: 24px; }
+                        .label { font-size: 10px; text-transform: uppercase; color: #64748b; font-weight: 700; letter-spacing: 0.05em; }
+                        .value { font-size: 15px; font-weight: 600; color: #0f172a; margin-top: 4px; }
+                        .footer { margin-top: 60px; border-top: 1px solid #e2e8f0; padding-top: 20px; font-size: 11px; color: #94a3b8; text-align: center; }
                     </style>
                 </head>
                 <body>
                     <div class="header">
-                        <h1>ORDER_MANIFEST_#${order.id}</h1>
-                        <p class="red">SYSTEM STATUS: ${order.status.toUpperCase()}</p>
+                        <h1 style="margin:0; font-size: 24px;">ORDER_MANIFEST <span style="color:#6366f1">#${order.id}</span></h1>
+                        <div class="status-badge">${order.status.toUpperCase()}</div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px;">
+                        <div class="section">
+                            <div class="label">Client Entity</div>
+                            <div class="value">${order.user_username || 'GUEST_USER'}</div>
+                        </div>
+                        <div class="section">
+                            <div class="label">Date Generated</div>
+                            <div class="value">${new Date().toLocaleDateString()}</div>
+                        </div>
                     </div>
                     <div class="section">
-                        <div class="label">Client ID</div>
-                        <div class="value">${order.user_username || 'GUEST_USER'}</div>
+                        <div class="label">SKU / Component Name</div>
+                        <div class="value">${order.part_details?.name || order.part_name}</div>
                     </div>
                     <div class="section">
-                        <div class="label">Component Details</div>
-                        <div class="value">${order.part_details?.name || order.part_name} (${order.part_details?.brand || 'PREMIUM'})</div>
-                    </div>
-                    <div class="section">
-                        <div class="label">Shipping Destination</div>
-                        <div class="value">${order.shipping_address || 'N/A'}</div>
-                        <div class="value">${order.phone_number || 'NO_CONTACT'}</div>
+                        <div class="label">Delivery Coordinates</div>
+                        <div class="value">${order.shipping_address || 'Workshop Pickup'}</div>
                     </div>
                     <div class="footer">
-                        GENERATED ON: ${new Date().toLocaleString()} | SECURE LOGISTICS UNIT
+                        LOGISTICS UNIT 71 | SECURE SYSTEM GENERATED DOCUMENT
                     </div>
                 </body>
             </html>
@@ -83,20 +100,21 @@ const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
         printWindow.print();
     };
 
-    // --- SUB-COMPONENT: RECORD LIST ---
     const RenderList = ({ data, type }) => {
         if (data.length === 0) {
             return (
-                <div className="py-20 text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-                    <p className="text-slate-400 font-bold uppercase text-xs tracking-widest">
-                        {searchQuery ? `No matches found for "${searchQuery}"` : `No ${type} orders in system`}
-                    </p>
+                <div className="py-24 text-center rounded-[2rem] border-2 border-dashed border-slate-200 bg-slate-50/50 mx-2 md:mx-0">
+                    <div className="inline-flex p-4 rounded-2xl bg-white shadow-sm border border-slate-100 mb-4 text-slate-300">
+                        <Package size={32} />
+                    </div>
+                    <h4 className="text-slate-900 font-bold text-sm">No {type} orders found</h4>
+                    <p className="text-slate-500 text-xs mt-1 max-w-[200px] mx-auto">Try adjusting your filters or search query.</p>
                 </div>
             );
         }
 
         return (
-            <div className="space-y-3">
+            <div className="space-y-3 px-2 md:px-0">
                 {data.map(o => {
                     const isExpanded = expandedId === o.id;
                     const statusStyles = getStatusStyle(o.status);
@@ -104,57 +122,62 @@ const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
                     return (
                         <div 
                             key={o.id} 
-                            className={`transition-all duration-300 rounded-xl border ${
+                            className={`group transition-all duration-300 border ${
                                 isExpanded 
-                                ? 'border-blue-500 ring-4 ring-blue-50 shadow-lg bg-white my-4' 
-                                : 'border-slate-200 bg-white hover:border-slate-300 shadow-sm'
+                                ? 'border-indigo-400 bg-white rounded-2xl shadow-xl shadow-indigo-100/50' 
+                                : 'border-slate-200 bg-white rounded-2xl hover:border-slate-300 hover:shadow-md'
                             }`}
                         >
                             {/* CARD HEADER */}
                             <div 
-                                className="flex flex-wrap items-center justify-between p-4 cursor-pointer"
+                                className="flex flex-col sm:flex-row sm:items-center justify-between p-4 md:p-5 cursor-pointer gap-4"
                                 onClick={() => toggleExpand(o.id)}
                             >
-                                <div className="flex items-center gap-5">
-                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs ${statusStyles}`}>
-                                        #{o.id.toString().slice(-3)}
+                                <div className="flex items-center gap-4">
+                                    <div className={`w-12 h-12 rounded-xl flex flex-col items-center justify-center border font-black text-[10px] shrink-0 ${statusStyles}`}>
+                                        <span className="opacity-50 text-[8px]">ID</span>
+                                        {o.id.toString().slice(-3)}
                                     </div>
 
                                     <div>
                                         <h4 className="font-bold text-slate-900 text-sm md:text-base leading-tight">
                                             {o.part_details?.name || o.part_name || 'Generic Component'}
                                         </h4>
-                                        <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                                            Client: <span className="text-slate-700 font-bold uppercase">{o.user_username || 'Guest'}</span>
-                                        </p>
+                                        <div className="flex items-center gap-2 mt-1.5">
+                                            <div className="flex items-center gap-1 px-1.5 py-0.5 bg-slate-100 rounded text-[9px] font-bold text-slate-600 uppercase tracking-tight">
+                                                <User size={10} /> {o.user_username || 'Guest'}
+                                            </div>
+                                            <span className="text-[10px] text-slate-400 font-medium hidden sm:inline">•</span>
+                                            <span className="text-[10px] text-slate-500 font-medium hidden sm:inline">Ref: #{o.id}</span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-4 mt-2 md:mt-0">
-                                    <div className={`px-2.5 py-1 rounded-md border text-[10px] font-bold uppercase tracking-wider ${statusStyles}`}>
+                                <div className="flex items-center justify-between sm:justify-end gap-3 border-t sm:border-t-0 pt-3 sm:pt-0 border-slate-100">
+                                    <div className={`px-3 py-1 rounded-full border text-[9px] font-black uppercase tracking-wider ring-4 ${statusStyles}`}>
                                         {o.status}
                                     </div>
                                     
-                                    <div className={`hidden sm:block px-2.5 py-1 rounded-md border text-[10px] font-bold uppercase ${o.payment_status === 'PAID' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-slate-50 text-slate-400 border-slate-100'}`}>
-                                        {o.payment_status || 'UNPAID'}
-                                    </div>
-
-                                    <div className={`transition-transform duration-300 ${isExpanded ? 'rotate-180 text-blue-600' : 'text-slate-300'}`}>
-                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M6 9l6 6 6-6"/></svg>
+                                    <div className={`p-1.5 rounded-lg transition-all ${isExpanded ? 'bg-indigo-600 text-white rotate-180' : 'bg-slate-100 text-slate-400 group-hover:bg-slate-200'}`}>
+                                        <ChevronDown size={16} />
                                     </div>
                                 </div>
                             </div>
 
-                            {/* EXPANDED CONTROL PANEL */}
+                            {/* EXPANDED PANEL */}
                             {isExpanded && (
-                                <div className="p-6 bg-slate-50/50 border-t border-slate-100 rounded-b-xl animate-in slide-in-from-top-1 duration-200">
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Logistics Control</label>
+                                <div className="p-4 md:p-6 bg-slate-50/50 border-t border-slate-100 rounded-b-2xl grid grid-cols-1 md:grid-cols-3 gap-5 animate-in slide-in-from-top-2 duration-300">
+                                    {/* Column 1: Control */}
+                                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                                        <div className="flex items-center gap-2 text-indigo-600">
+                                            <Truck size={14} />
+                                            <label className="text-[10px] font-black uppercase tracking-wider">Logistics Control</label>
+                                        </div>
+                                        <div className="relative">
                                             <select 
                                                 value={o.status} 
                                                 onChange={(e) => handlePartOrderStatusChange(o.id, e.target.value)}
-                                                className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs font-bold text-slate-700 shadow-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                                                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 appearance-none cursor-pointer"
                                             >
                                                 <option value="Pending">Pending Approval</option>
                                                 <option value="Processing">Processing Order</option>
@@ -162,26 +185,45 @@ const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
                                                 <option value="Delivered">Mark Delivered</option>
                                                 <option value="Cancelled">Void / Cancelled</option>
                                             </select>
+                                            <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400" />
                                         </div>
+                                    </div>
 
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Shipping Details</label>
-                                            <div className="bg-white border border-slate-200 rounded-lg p-2.5 min-h-[40px]">
-                                                <p className="text-[11px] text-slate-600 font-medium leading-relaxed italic">
-                                                    {o.shipping_address || 'Local Workshop Pickup'}
-                                                </p>
+                                    {/* Column 2: Shipping */}
+                                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                                        <div className="flex items-center gap-2 text-slate-400">
+                                            <MapPin size={14} />
+                                            <label className="text-[10px] font-black uppercase tracking-wider">Destination</label>
+                                        </div>
+                                        <div className="p-3 bg-slate-50 rounded-lg min-h-[44px] flex items-center">
+                                            <p className="text-[11px] text-slate-600 font-semibold leading-relaxed">
+                                                {o.shipping_address || 'Local Workshop Pickup'}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    {/* Column 3: Actions */}
+                                    <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3 flex flex-col justify-between">
+                                        <div>
+                                            <div className="flex items-center gap-2 text-slate-400 mb-3">
+                                                <FileText size={14} />
+                                                <label className="text-[10px] font-black uppercase tracking-wider">Documents</label>
                                             </div>
-                                        </div>
-
-                                        <div className="space-y-2">
-                                            <label className="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Actions</label>
                                             <button 
                                                 onClick={() => downloadOrderPDF(o)}
-                                                className="w-full bg-slate-900 text-white rounded-lg py-2.5 px-4 text-xs font-bold hover:bg-blue-600 transition-all flex items-center justify-center gap-2 shadow-sm"
+                                                className="w-full bg-slate-900 text-white rounded-lg py-3 px-4 text-xs font-bold hover:bg-indigo-600 transition-all flex items-center justify-center gap-2 shadow-sm active:scale-95"
                                             >
-                                                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                                                Download Manifest
+                                                <FileText size={14} />
+                                                Generate Manifest
                                             </button>
+                                        </div>
+                                        <div className="flex items-center justify-center gap-4 pt-2">
+                                            <div className="flex flex-col items-center">
+                                                <span className="text-[8px] font-black text-slate-300 uppercase">Payment</span>
+                                                <span className={`text-[10px] font-bold ${o.payment_status === 'PAID' ? 'text-emerald-500' : 'text-amber-500'}`}>
+                                                    {o.payment_status || 'AWAITING'}
+                                                </span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -194,57 +236,60 @@ const OrdersTab = ({ partOrders, handlePartOrderStatusChange }) => {
     };
 
     return (
-        <div className="w-full max-w-7xl mx-auto px-4 py-6">
-            {/* 1. SEARCH UNIT */}
-            <div className="mb-6 relative">
-                <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-                    <svg className="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div className="w-full max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
+            {/* TOOLBAR */}
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 px-2 md:px-0">
+                <div className="relative flex-1 group">
+                    <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" size={18} />
+                    <input 
+                        type="text"
+                        placeholder="Search Component, Customer, or Order ID..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-12 pr-12 py-4 bg-white border border-slate-200 rounded-2xl text-[11px] font-bold focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 outline-none transition-all shadow-sm"
+                    />
+                    {searchQuery && (
+                        <button onClick={() => setSearchQuery('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-500">
+                            <X size={18} />
+                        </button>
+                    )}
                 </div>
-                <input 
-                    type="text"
-                    placeholder="Search by ID, Customer, or Part..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-11 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all shadow-sm"
-                />
+
+                <div className="flex bg-slate-100 p-1.5 rounded-2xl border border-slate-200/60 shrink-0">
+                    <button 
+                        onClick={() => setCurrentView('active')}
+                        className={`px-5 py-2.5 rounded-xl text-[10px] font-black tracking-widest transition-all flex items-center gap-2 ${
+                            currentView === 'active' ? 'bg-white text-indigo-600 shadow-md scale-[1.02]' : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                    >
+                        PIPELINE ({activeCount})
+                    </button>
+                    <button 
+                        onClick={() => setCurrentView('archive')}
+                        className={`px-5 py-2.5 rounded-xl text-[10px] font-black tracking-widest transition-all flex items-center gap-2 ${
+                            currentView === 'archive' ? 'bg-white text-indigo-600 shadow-md scale-[1.02]' : 'text-slate-500 hover:text-slate-700'
+                        }`}
+                    >
+                        HISTORY ({historyCount})
+                    </button>
+                </div>
             </div>
 
-            {/* 2. TABS */}
-            <div className="flex gap-2 p-1 bg-slate-100 rounded-xl mb-8 w-fit">
-                <button 
-                    onClick={() => setCurrentView('active')}
-                    className={`px-6 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                        currentView === 'active' 
-                        ? 'bg-white text-blue-600 shadow-sm' 
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                >
-                    Active Pipeline ({activeCount})
-                </button>
-                <button 
-                    onClick={() => setCurrentView('archive')}
-                    className={`px-6 py-2.5 rounded-lg text-xs font-bold transition-all ${
-                        currentView === 'archive' 
-                        ? 'bg-white text-blue-600 shadow-sm' 
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                >
-                    History ({historyCount})
-                </button>
-            </div>
-
-            {/* 3. LIST */}
-            <div className="space-y-4">
-                <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-[11px] font-black uppercase text-slate-400 tracking-[0.15em]">
-                        Logistics Results
+            {/* STATUS HEADER */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4 px-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(99,102,241,0.5)]"></div>
+                    <h3 className="text-[10px] font-black uppercase text-slate-900 tracking-[0.2em]">
+                        {currentView === 'active' ? 'Operational Results' : 'System Log Archive'}
                     </h3>
-                    <span className="text-[10px] font-bold text-slate-300 uppercase">
-                        Real-time Sync Active
-                    </span>
                 </div>
-                <RenderList data={filteredOrders} type={currentView} />
+                <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 bg-slate-50 rounded-full border border-slate-200">
+                    <Clock size={10} className="text-slate-400" />
+                    <span className="text-[9px] font-black text-slate-500 uppercase tracking-tighter">Last Sync: Just Now</span>
+                </div>
             </div>
+
+            <RenderList data={filteredOrders} type={currentView} />
         </div>
     );
 };

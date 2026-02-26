@@ -1,6 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api';
 import axios from 'axios';
+import { 
+    ClipboardList, 
+    Truck, 
+    Wrench, 
+    Settings, 
+    Package, 
+    Menu, 
+    X, 
+    ShieldCheck, 
+    LogOut,
+    Activity,
+    Bell,
+    ChevronRight,
+    Search,
+    Cpu,
+    Monitor
+} from 'lucide-react';
 
 // Sub-components
 import StatsOverview from "../components/admin/StatsOverview";
@@ -25,6 +42,7 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
     const [services, setServices] = useState([]);
     const [spareParts, setSpareParts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     
     const [activeTab, setActiveTab] = useState(routeTab || 'bookings');
     const [brandSearchQuery, setBrandSearchQuery] = useState(''); 
@@ -81,21 +99,18 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
         }
     };
 
-    const availableTabs = [
-        { id: 'bookings', label: 'Bookings', show: canSeeTab('bookings') },
-        { id: 'orders', label: 'Inventory Orders', show: canSeeTab('orders') },
-        { id: 'denting', label: 'Bodywork', show: canSeeTab('denting') },
-        { id: 'services', label: 'Services', show: canSeeTab('services') },
-        { id: 'parts', label: 'Stock Management', show: canSeeTab('parts') },
+    const navItems = [
+        { id: 'bookings', label: 'Operations', icon: <ClipboardList size={18} />, show: canSeeTab('bookings') },
+        { id: 'orders', label: 'Logistics', icon: <Truck size={18} />, show: canSeeTab('orders') },
+        { id: 'denting', label: 'Fabrication', icon: <Wrench size={18} />, show: canSeeTab('denting') },
+        { id: 'services', label: 'Procedures', icon: <Settings size={18} />, show: canSeeTab('services') },
+        { id: 'parts', label: 'Inventory', icon: <Package size={18} />, show: canSeeTab('parts') },
     ].filter(t => t.show);
 
-    // --- HANDLERS (Logics maintained exactly as requested) ---
+    // --- LOGIC HANDLERS (Same as original) ---
     const handleFinalizeBooking = async (bookingId, finalAmount) => {
         try {
-            await api.post(`/admin-bookings/${bookingId}/finalize_booking/`, { 
-                final_amount: parseFloat(finalAmount) 
-            });
-            alert("Record Finalized.");
+            await api.post(`/admin-bookings/${bookingId}/finalize_booking/`, { final_amount: parseFloat(finalAmount) });
             fetchAdminData(); 
         } catch (err) { alert(err.response?.data?.error || "Finalization Error"); }
     };
@@ -125,7 +140,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
         if (!price || price <= 0) return alert("Invalid Price");
         try {
             await api.patch(`/admin-denting/${requestId}/`, { estimated_price: price, status: 'Quoted' });
-            alert("Quote Sent");
             fetchAdminData(); 
         } catch (err) { alert("Quote Error"); }
     };
@@ -149,24 +163,15 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
             }
         });
         try {
-            const config = {
-                headers: {
-                    'Content-Type': 'multipart/form-data',
-                    'Authorization': `Bearer ${localStorage.getItem('access_token')}`
-                }
-            };
+            const config = { headers: { 'Content-Type': 'multipart/form-data', 'Authorization': `Bearer ${localStorage.getItem('access_token')}` } };
             if (partForm.id) {
                 await axios.patch(`${API_BASE_URL}/api/spare-parts/${partForm.id}/`, formData, config);
-                alert("Inventory Updated Successfully");
             } else {
                 await axios.post(`${API_BASE_URL}/api/spare-parts/`, formData, config);
-                alert("New Part Registered");
             }
             setPartForm({ id: null, name: '', brand: '', model: '', year: '', description: '', price: '', stock: 0, is_available: true, image: null });
             fetchAdminData();
-        } catch (err) { 
-            alert(err.response?.data?.error || "Inventory Operation Failed"); 
-        }
+        } catch (err) { alert("Inventory Operation Failed"); }
     };
 
     const handleUpdatePart = async (id, data) => {
@@ -193,109 +198,108 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
     };
 
     if (loading) return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50">
-            <div className="relative flex items-center justify-center">
-                <div className="w-16 h-16 border-4 border-slate-200 border-t-blue-600 rounded-full animate-spin"></div>
-                <div className="absolute text-blue-600 font-bold text-[10px]">AM</div>
+        <div className="min-h-screen flex flex-col items-center justify-center bg-slate-950">
+            <div className="relative">
+                <div className="w-16 h-16 border-4 border-indigo-500/10 border-t-indigo-500 rounded-full animate-spin"></div>
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-2 h-2 bg-indigo-500 rounded-full animate-ping"></div>
+                </div>
             </div>
-            <p className="mt-4 text-slate-500 font-medium text-sm animate-pulse tracking-wide">Syncing Workshop Data...</p>
+            <span className="mt-6 text-slate-500 text-[10px] font-black uppercase tracking-[0.4em] animate-pulse">System Link Established</span>
         </div>
     );
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] text-slate-900 font-sans selection:bg-blue-100">
-            {/* Image Modal Overlay */}
-            {selectedImg && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/90 backdrop-blur-sm p-4 animate-in fade-in duration-200" onClick={() => setSelectedImg(null)}>
-                    <div className="relative group max-w-4xl">
-                        <img src={selectedImg} className="rounded-xl shadow-2xl border-4 border-white/10" alt="Preview" />
-                        <button className="absolute -top-4 -right-4 bg-white text-slate-900 w-10 h-10 rounded-full font-bold shadow-lg">✕</button>
-                    </div>
-                </div>
-            )}
+        <div className="min-h-screen bg-[#F1F5F9] flex flex-col text-slate-900 selection:bg-indigo-100">
             
-            {/* Top Navigation Bar */}
-            <nav className="sticky top-0 z-[50] bg-white/80 backdrop-blur-md border-b border-slate-200 px-6 py-3">
-                <div className="max-w-[1600px] mx-auto flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shadow-blue-200 shadow-lg">
-                            <span className="text-white font-bold text-xs">A</span>
+            {/* --- TOP HUD NAVIGATION --- */}
+            <header className="sticky top-0 z-[100] bg-slate-900 border-b border-slate-800 px-4 py-3 lg:px-8 shadow-2xl">
+                <div className="max-w-[1800px] mx-auto flex items-center justify-between">
+                    
+                    {/* System Identifiers (Minimalist Replacement for Logo) */}
+                    <div className="flex items-center gap-4">
+                        <div className="flex flex-col border-l-2 border-indigo-500 pl-3">
+                            <span className="text-white font-black text-xs tracking-widest uppercase leading-none">Node_Admin</span>
+                            <span className="text-indigo-400 text-[9px] font-bold tracking-[0.1em] uppercase mt-1 opacity-80">v2.0.48_stable</span>
                         </div>
-                        <span className="text-lg font-bold tracking-tight text-slate-800">AutoMart <span className="text-blue-600 font-medium">Control</span></span>
+                        <div className="hidden sm:flex items-center gap-2 ml-4 px-3 py-1 bg-slate-800 rounded-md border border-slate-700">
+                            <Monitor size={12} className="text-slate-500" />
+                            <span className="text-[9px] font-mono text-emerald-400 uppercase tracking-tighter">Live_Feed</span>
+                        </div>
                     </div>
+
+                    {/* Fluid Desktop Navigation */}
+                    <nav className="hidden lg:flex items-center gap-1 bg-slate-950 p-1.5 rounded-xl border border-slate-800 shadow-inner">
+                        {navItems.map((item) => (
+                            <button
+                                key={item.id}
+                                onClick={() => setActiveTab(item.id)}
+                                className={`group relative flex items-center gap-2.5 px-6 py-2 rounded-lg transition-all duration-300 text-[10px] font-black uppercase tracking-widest overflow-hidden
+                                    ${activeTab === item.id 
+                                        ? 'bg-indigo-600 text-white shadow-lg translate-y-[-1px]' 
+                                        : 'text-slate-500 hover:text-slate-200 hover:bg-slate-800/50'}`}
+                            >
+                                <span className={`${activeTab === item.id ? 'text-white' : 'text-slate-600 group-hover:text-indigo-400'} transition-colors`}>
+                                    {React.cloneElement(item.icon, { size: 14 })}
+                                </span>
+                                {item.label}
+                                {activeTab === item.id && (
+                                    <span className="absolute bottom-0 left-0 w-full h-[2px] bg-white/20"></span>
+                                )}
+                            </button>
+                        ))}
+                    </nav>
+
+                    {/* HUD Status Elements */}
                     <div className="flex items-center gap-3">
-                        <span className="px-3 py-1 bg-slate-100 rounded-full text-[11px] font-bold text-slate-600 border border-slate-200">
-                            {isSuper ? "ROOT_ACCESS" : isStaff ? "ADMIN_STAFF" : "OPERATOR"}
-                        </span>
-                        <div className="w-8 h-8 rounded-full bg-slate-200 border border-slate-300 flex items-center justify-center text-xs font-bold text-slate-600">
-                            ID
+                        <div className="hidden md:flex flex-col items-end px-3">
+                            <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Access_Level</span>
+                            <span className="text-[10px] font-bold text-white uppercase">{isSuper ? 'Root_Super' : 'Operator_01'}</span>
                         </div>
-                    </div>
-                </div>
-            </nav>
-
-            {/* Dashboard Header */}
-            <header className="bg-white border-b border-slate-200 pt-8 pb-12 px-6">
-                <div className="max-w-[1600px] mx-auto">
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-                        <div>
-                            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Workshop Overview</h1>
-                            <p className="text-slate-500 mt-1 text-sm font-medium">Real-time management and inventory tracking</p>
+                        <div className="flex items-center gap-2">
+                            <button className="h-10 w-10 flex items-center justify-center text-slate-400 bg-slate-800 hover:bg-indigo-600 hover:text-white rounded-lg transition-all border border-slate-700">
+                                <Bell size={18} />
+                            </button>
+                            <button 
+                                onClick={() => setIsMobileMenuOpen(true)}
+                                className="lg:hidden h-10 w-10 flex items-center justify-center text-white bg-indigo-600 rounded-lg shadow-lg shadow-indigo-500/20"
+                            >
+                                <Menu size={20} />
+                            </button>
                         </div>
-
-                        {/* Professional Tab Switcher */}
-                        <div className="bg-slate-100/80 p-1 rounded-xl flex gap-1 border border-slate-200 shadow-inner">
-                            {availableTabs.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={`px-5 py-2.5 text-xs font-bold rounded-lg transition-all duration-200 
-                                        ${activeTab === tab.id 
-                                        ? 'bg-white text-blue-600 shadow-sm border border-slate-200' 
-                                        : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
-                                    }`}
-                                >
-                                    {tab.label}
-                                </button>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div className="mt-10">
-                        <StatsOverview stats={stats} />
                     </div>
                 </div>
             </header>
 
-            {/* Main Content Area */}
-            <main className="max-w-[1600px] mx-auto px-6 -mt-8 pb-20 relative z-20">
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-200/50 overflow-hidden">
-                    <div className="px-8 py-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                        <div className="flex items-center gap-3">
-                            <div className="w-1.5 h-6 bg-blue-600 rounded-full"></div>
-                            <h2 className="text-lg font-bold text-slate-800 tracking-tight">
-                                {availableTabs.find(t => t.id === activeTab)?.label} Module
-                            </h2>
+            {/* --- MAIN INTERFACE CONTENT --- */}
+            <main className="flex-1 w-full max-w-[1800px] mx-auto p-4 sm:p-6 lg:p-10 space-y-6">
+                
+                {/* Contextual Header */}
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
+                    <div>
+                        <div className="flex items-center gap-2 text-indigo-600 mb-1">
+                            <Cpu size={14} />
+                            <span className="text-[10px] font-black uppercase tracking-[0.3em]">Core_Module</span>
                         </div>
-                        <div className="flex items-center gap-2 text-slate-400">
-                             <span className="text-[10px] font-bold tracking-widest uppercase">System Active</span>
-                             <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                        </div>
+                        <h1 className="text-4xl font-black text-slate-900 uppercase tracking-tighter leading-none">
+                            {navItems.find(n => n.id === activeTab)?.label || "Dashboard"}
+                        </h1>
                     </div>
+                    <div className="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-widest">
+                        <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                        Synchronized with Master_DB
+                    </div>
+                </div>
 
-                    <div className="p-8">
-                        {availableTabs.length === 0 && (
-                            <div className="flex flex-col items-center justify-center py-24 text-center">
-                                <div className="w-20 h-20 bg-red-50 rounded-full flex items-center justify-center mb-6">
-                                    <span className="text-4xl">🔒</span>
-                                </div>
-                                <h3 className="text-xl font-bold text-slate-900">Insufficient Permissions</h3>
-                                <p className="text-slate-500 max-w-sm mt-3 leading-relaxed">Your account identity lacks the protocols required to view this module. Please contact systems administrator.</p>
-                            </div>
-                        )}
-                        
-                        {/* Tab Content Injection */}
-                        <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                {/* Dashboard Intelligence Overview */}
+                <div className="grid grid-cols-1">
+                    <StatsOverview stats={stats} />
+                </div>
+
+                {/* Primary Data Module */}
+                <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/60 overflow-hidden min-h-[600px]">
+                    <div className="p-0 sm:p-2 lg:p-6">
+                        <div className="bg-white p-4 sm:p-6 lg:p-8 animate-in fade-in zoom-in-95 duration-500">
                             {activeTab === 'bookings' && canSeeTab('bookings') && (
                                 <BookingTab bookings={bookings} handleStatusChange={handleStatusChange} />
                             )}
@@ -325,30 +329,63 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
                 </div>
             </main>
 
-            {/* Clean Enterprise Footer */}
-            <footer className="border-t border-slate-200 bg-white py-10 px-8">
-                <div className="max-w-[1600px] mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
-                    <div className="flex items-center gap-4">
-                        <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Mainframe v2.4.0</span>
-                        </div>
-                        <span className="text-slate-300 text-xs">|</span>
-                        <span className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">© 2026 AutoMart Systems Inc.</span>
-                    </div>
+            {/* --- MOBILE NAVIGATION DRAWER --- */}
+            {isMobileMenuOpen && (
+                <div className="fixed inset-0 z-[200] lg:hidden">
+                    <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={() => setIsMobileMenuOpen(false)}></div>
                     
-                    <div className="flex gap-8">
-                        <div className="flex flex-col items-center md:items-end">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Connection Status</span>
-                            <span className="text-[11px] font-bold text-slate-700">SSL_SECURED_ENDPOINT</span>
+                    <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-[320px] bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
+                        <div className="p-6 bg-slate-900 flex items-center justify-between">
+                            <div className="flex flex-col">
+                                <span className="text-white font-black text-xs uppercase tracking-widest">System_Menu</span>
+                                <span className="text-indigo-400 text-[8px] font-bold uppercase mt-1">Terminal Active</span>
+                            </div>
+                            <button onClick={() => setIsMobileMenuOpen(false)} className="text-slate-400 hover:text-white p-2 bg-slate-800 rounded-lg transition-colors">
+                                <X size={20} />
+                            </button>
                         </div>
-                        <div className="flex flex-col items-center md:items-end">
-                            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">Auth Protocol</span>
-                            <span className="text-[11px] font-bold text-blue-600">JWT_BEARER_ACTIVE</span>
+                        
+                        <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
+                            {navItems.map((item) => (
+                                <button
+                                    key={item.id}
+                                    onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                                    className={`w-full flex items-center justify-between p-4 rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all
+                                        ${activeTab === item.id 
+                                            ? 'bg-indigo-600 text-white shadow-xl shadow-indigo-600/20' 
+                                            : 'bg-slate-50 text-slate-500 border border-slate-100'}`}
+                                >
+                                    <div className="flex items-center gap-4">
+                                        <div className={`${activeTab === item.id ? 'text-white' : 'text-slate-400'}`}>
+                                            {item.icon}
+                                        </div>
+                                        {item.label}
+                                    </div>
+                                    <ChevronRight size={14} className={activeTab === item.id ? 'opacity-100' : 'opacity-30'} />
+                                </button>
+                            ))}
+                        </nav>
+
+                        <div className="p-4 border-t border-slate-100">
+                            <button className="w-full flex items-center justify-center gap-3 py-4 bg-slate-950 text-white rounded-2xl text-[10px] font-black uppercase tracking-widest active:bg-red-600 transition-all">
+                                <LogOut size={16} /> Terminate_Session
+                            </button>
                         </div>
                     </div>
                 </div>
-            </footer>
+            )}
+
+            {/* --- IMAGE LIGHTBOX --- */}
+            {selectedImg && (
+                <div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-950/95 p-4 lg:p-20 animate-in fade-in duration-300" onClick={() => setSelectedImg(null)}>
+                    <div className="relative w-full max-w-5xl">
+                        <img src={selectedImg} className="w-full h-auto max-h-[85vh] object-contain rounded-2xl shadow-2xl border border-slate-800" alt="Detail View" />
+                        <button className="absolute -top-4 -right-4 bg-white text-slate-900 p-3 rounded-full font-bold shadow-2xl hover:scale-110 transition-transform border border-slate-200">
+                            <X size={20} />
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

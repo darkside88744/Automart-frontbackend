@@ -1,12 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import api from '../api';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
+import { 
+    Calendar, 
+    Wrench, 
+    ChevronRight, 
+    ArrowLeft, 
+    ShieldCheck, 
+    Clock, 
+    AlertCircle,
+    Cpu
+} from 'lucide-react';
 
 const BookService = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    // 1. STATE MANAGEMENT
     const [services, setServices] = useState([]);
     const [selectedService, setSelectedService] = useState(location.state?.selectedServiceId || '');
     const [date, setDate] = useState('');
@@ -14,11 +24,9 @@ const BookService = () => {
     const [errors, setErrors] = useState({});
     const [loading, setLoading] = useState(false);
 
-    // 2. FETCH SERVICES & AUTH CHECK
     useEffect(() => {
         const token = localStorage.getItem('access_token');
         if (!token) {
-            alert("Please login to schedule a service.");
             navigate('/login');
             return;
         }
@@ -28,36 +36,33 @@ const BookService = () => {
             .catch(err => console.error("Error fetching services", err));
     }, [navigate]);
 
-    // 3. DATE VALIDATION HELPER
     const getMinDateTime = () => {
         const now = new Date();
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         return now.toISOString().slice(0, 16);
     };
 
-    // 4. SUBMIT BOOKING LOGIC (SIMPLIFIED: NO UPFRONT PAYMENT)
     const handleBooking = async (e) => {
         e.preventDefault();
         setErrors({});
 
         if (!date) {
-            setErrors({ date: "Please select a date." });
+            setErrors({ date: "TEMPORAL_DATA_REQUIRED" });
             return;
         }
 
         const selectedDate = new Date(date);
         if (selectedDate <= new Date()) {
-            setErrors({ date: "Appointment must be in the future!" });
+            setErrors({ date: "INVALID_CHRONOLOGY" });
             return;
         }
 
         if (!selectedService) {
-            setErrors({ service: "Please select a service." });
+            setErrors({ service: "DIVISION_SELECTION_REQUIRED" });
             return;
         }
 
         if (!vehicle?.id) {
-            alert("No vehicle selected. Please go back and select a vehicle.");
             navigate('/select-vehicle');
             return;
         }
@@ -69,126 +74,176 @@ const BookService = () => {
                 vehicle: vehicle.id, 
                 services: [parseInt(selectedService)],
                 appointment_time: date,
-                total_amount: 0, // Initial amount is 0; Admin will update this later
+                total_amount: 0,
                 status: 'PENDING',
                 payment_status: 'PENDING'
             };
 
             await api.post('/bookings/', payload);
-            
-            alert("Appointment Scheduled! Please bring your vehicle on the selected date. You can pay the bill after the service is completed.");
             navigate('/dashboard');
-
         } catch (err) {
-            console.error("Booking Error Data:", err.response?.data);
-            alert("Error: " + JSON.stringify(err.response?.data));
+            setErrors({ api: "PROTOCOL_ERROR: DATA_REJECTED" });
         } finally {
             setLoading(false);
         }
     };
 
-    const currentService = services.find(s => s.id === parseInt(selectedService));
+    return (
+        <div className="min-h-screen w-full bg-[#FBFCFE] text-slate-900 font-sans selection:bg-indigo-600 selection:text-white overflow-x-hidden pb-20">
+            
+            {/* AMBIENT BACKGROUND (Matching Homepage) */}
+            <div className="fixed top-[-10%] right-[-10%] w-[40%] h-[40%] bg-indigo-100/40 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+            <div className="fixed bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-slate-200/50 rounded-full blur-[120px] pointer-events-none -z-10"></div>
 
-   return (
-    <div className="min-h-screen w-full relative overflow-x-hidden flex flex-col items-center py-12 px-6 font-sans">
-        {/* Dynamic Car Background Layer */}
-        <div className="fixed inset-0 z-0">
-            <div className="absolute inset-0 bg-slate-950/70 z-10" /> 
-            <img 
-                src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&q=80&w=2000" 
-                alt="Background" 
-                className="w-full h-full object-cover scale-105"
-            />
-        </div>
-
-        <div className="relative z-10 w-full max-w-2xl">
-            <header className="text-center mb-10 space-y-4">
-                <h1 className="text-5xl md:text-7xl font-black italic uppercase text-white tracking-tighter drop-shadow-2xl">
-                    Secure <span className="text-red-600">Slot</span>
-                </h1>
+            <div className="relative z-10 max-w-4xl mx-auto px-6 pt-12">
                 
-                <div className="inline-flex items-center gap-3 bg-white/10 backdrop-blur-md px-6 py-2.5 rounded-full border border-white/20 shadow-2xl">
-                    <span className="text-xl">🏎️</span>
-                    <p className="text-xs font-black text-white uppercase tracking-[0.2em]">
-                        {vehicle ? `${vehicle.year} ${vehicle.make} ${vehicle.model}` : "No Vehicle Selected"}
-                    </p>
-                </div>
-            </header>
+                {/* BACK NAVIGATION */}
+                <button 
+                    onClick={() => navigate(-1)}
+                    className="group flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 hover:text-indigo-600 transition-colors mb-12"
+                >
+                    <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                    Return to Terminal
+                </button>
 
-            <main className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-blue-600 rounded-[3rem] blur opacity-25 transition duration-1000"></div>
-                
-                <div className="relative bg-white/95 backdrop-blur-2xl border border-white/50 p-8 md:p-12 rounded-[3rem] shadow-2xl">
-                    <form onSubmit={handleBooking} className="flex flex-col gap-8">
+                {/* HEADER SECTION */}
+                <header className="mb-16 space-y-6">
+                    <motion.div 
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        className="inline-flex items-center gap-3 px-4 py-2 bg-white border border-slate-200 rounded-full shadow-sm"
+                    >
+                        <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                        </span>
+                        <span className="text-[10px] font-black uppercase tracking-widest text-slate-500">
+                            Scheduling Protocol V.04
+                        </span>
+                    </motion.div>
+
+                    <h1 className="text-5xl md:text-7xl font-black tracking-tight text-slate-950 leading-[0.85] italic uppercase">
+                        Secure <br /> 
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">Slot.</span>
+                    </h1>
+                </header>
+
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    {/* FORM SIDE */}
+                    <motion.div 
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="lg:col-span-7 bg-white p-8 md:p-10 rounded-[2.5rem] border border-slate-200/60 shadow-[0_20px_50px_rgba(0,0,0,0.04)]"
+                    >
+                        <form onSubmit={handleBooking} className="space-y-10">
+                            
+                            {/* Service Selection */}
+                            <div className="space-y-4">
+                                <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-2">
+                                    <Wrench size={14} className="text-indigo-600" /> Specialized Division
+                                </label>
+                                <div className="relative group">
+                                    <select 
+                                        value={selectedService} 
+                                        onChange={(e) => setSelectedService(e.target.value)}
+                                        className={`w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-slate-900 font-bold focus:bg-white focus:border-indigo-500 transition-all outline-none appearance-none cursor-pointer ${errors.service ? 'border-red-500 bg-red-50/30' : ''}`}
+                                    >
+                                        <option value="">SELECT_SERVICE_TYPE</option>
+                                        {services.map(s => (
+                                            <option key={s.id} value={s.id}>{s.name.toUpperCase()}</option>
+                                        ))}
+                                    </select>
+                                    <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 group-hover:text-indigo-600 transition-colors">
+                                        <ChevronRight size={18} className="rotate-90" />
+                                    </div>
+                                </div>
+                                {errors.service && <p className="text-red-500 text-[9px] font-black uppercase tracking-tighter ml-2">{errors.service}</p>}
+                            </div>
+
+                            {/* Temporal Selection */}
+                            <div className="space-y-4">
+                                <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-slate-400 ml-2">
+                                    <Calendar size={14} className="text-indigo-600" /> Appointment Chronology
+                                </label>
+                                <input 
+                                    type="datetime-local" 
+                                    min={getMinDateTime()} 
+                                    value={date}
+                                    onChange={(e) => setDate(e.target.value)}
+                                    className={`w-full p-5 bg-slate-50 border-2 border-slate-100 rounded-2xl text-slate-900 font-bold focus:bg-white focus:border-indigo-500 transition-all outline-none ${errors.date ? 'border-red-500 bg-red-50/30' : ''}`}
+                                />
+                                {errors.date && <p className="text-red-500 text-[9px] font-black uppercase tracking-tighter ml-2">{errors.date}</p>}
+                            </div>
+
+                            {/* CTA */}
+                            <button 
+                                type="submit" 
+                                disabled={loading}
+                                className="group relative w-full bg-slate-950 text-white py-6 rounded-2xl text-[10px] font-black uppercase tracking-[0.3em] shadow-xl transition-all duration-300 active:scale-95 disabled:opacity-30 overflow-hidden"
+                            >
+                                <div className="absolute inset-0 bg-indigo-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                                <span className="relative z-10 flex items-center justify-center gap-3">
+                                    {loading ? "INITIALIZING_RESERVATION..." : "Execute Reservation"}
+                                    {!loading && <ChevronRight size={16} />}
+                                </span>
+                            </button>
+                        </form>
+                    </motion.div>
+
+                    {/* SIDE INFO / CHASSIS DATA */}
+                    <div className="lg:col-span-5 space-y-6">
                         
-                        {/* Maintenance Type Select */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 ml-5">
-                                Required Service
-                            </label>
-                            <div className="relative">
-                                <select 
-                                    value={selectedService} 
-                                    onChange={(e) => setSelectedService(e.target.value)}
-                                    className={`w-full p-5 bg-slate-100/80 border-2 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:border-blue-600 transition-all outline-none appearance-none cursor-pointer ${errors.service ? 'border-red-500' : ''}`}
-                                >
-                                    <option value="">-- Choose a Service --</option>
-                                    {services.map(s => (
-                                        <option key={s.id} value={s.id}>{s.name}</option>
-                                    ))}
-                                </select>
-                                <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
-                                    ▼
+                        {/* Vehicle Status (Matching Homepage) */}
+                        <div className="bg-slate-950 rounded-[2rem] p-8 text-white relative overflow-hidden shadow-2xl border border-white/5">
+                            <div className="absolute -top-12 -right-12 w-32 h-32 bg-indigo-600/20 rounded-full blur-3xl"></div>
+                            <p className="text-[10px] uppercase font-black tracking-[0.3em] text-indigo-400 mb-6">Target Chassis</p>
+                            
+                            {vehicle ? (
+                                <div className="space-y-4">
+                                    <h2 className="text-3xl font-bold tracking-tighter italic uppercase leading-none">
+                                        {vehicle.model}
+                                    </h2>
+                                    <div className="flex flex-wrap gap-3">
+                                        <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                            {vehicle.make}
+                                        </span>
+                                        <span className="px-3 py-1 bg-white/5 border border-white/10 rounded-full text-[9px] font-black text-slate-400 uppercase tracking-widest">
+                                            {vehicle.year}
+                                        </span>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-xs text-slate-500 font-bold italic">CHASSIS_NOT_DETECTED</p>
+                            )}
+                        </div>
+
+                        {/* Policy Card */}
+                        <div className="bg-white/50 backdrop-blur-xl border border-slate-200/60 p-8 rounded-[2rem] space-y-6">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white">
+                                    <ShieldCheck size={20} />
+                                </div>
+                                <h3 className="text-xs font-black uppercase tracking-widest">Billing Protocol</h3>
+                            </div>
+                            <p className="text-xs text-slate-500 font-medium leading-relaxed">
+                                Final financial calibration is performed post-service. Priority slot access is granted upon digital confirmation.
+                            </p>
+                            <div className="flex items-center gap-4 pt-4 border-t border-slate-100">
+                                <div className="flex items-center gap-1 text-[9px] font-black text-slate-400 uppercase">
+                                    <Clock size={12} /> Post-Pay
+                                </div>
+                                <div className="flex items-center gap-1 text-[9px] font-black text-slate-400 uppercase">
+                                    <Cpu size={12} /> Digital Log
                                 </div>
                             </div>
-                            {errors.service && <span className="text-red-600 text-[10px] font-black uppercase ml-5 mt-1">{errors.service}</span>}
                         </div>
 
-                        {/* Date & Time Input */}
-                        <div className="flex flex-col gap-2">
-                            <label className="text-[11px] font-black uppercase tracking-widest text-slate-500 ml-5">
-                                Select Appointment Date
-                            </label>
-                            <input 
-                                type="datetime-local" 
-                                min={getMinDateTime()} 
-                                value={date}
-                                onChange={(e) => setDate(e.target.value)}
-                                className={`w-full p-5 bg-slate-100/80 border-2 border-transparent rounded-2xl text-slate-900 font-bold focus:bg-white focus:border-blue-600 transition-all outline-none ${errors.date ? 'border-red-500' : ''}`}
-                                required
-                            />
-                            {errors.date && <span className="text-red-600 text-[10px] font-black uppercase ml-5 mt-1">{errors.date}</span>}
-                        </div>
-
-                        {/* Info Message Card */}
-                        <div className="bg-blue-50 border border-blue-100 p-6 rounded-[2rem] flex gap-4 items-center">
-                            <div className="text-2xl">ℹ️</div>
-                            <div>
-                                <p className="text-[10px] font-black uppercase text-blue-600 tracking-widest">Billing Policy</p>
-                                <p className="text-xs text-slate-600 font-medium leading-relaxed">
-                                    Final pricing is calculated after service completion. You can pay via your dashboard or at the workshop.
-                                </p>
-                            </div>
-                        </div>
-
-                        <button 
-                            type="submit" 
-                            disabled={loading}
-                            className="group relative w-full bg-slate-950 overflow-hidden text-white py-6 rounded-2xl text-sm font-black uppercase tracking-[0.2em] shadow-2xl transition-all duration-300 disabled:opacity-50 mt-4 active:scale-95"
-                        >
-                            <div className="absolute inset-0 w-0 bg-blue-600 transition-all duration-300 ease-out group-hover:w-full"></div>
-                            <span className="relative z-10 flex items-center justify-center gap-3">
-                                {loading ? "Reserving Slot..." : "Confirm Appointment →"}
-                            </span>
-                        </button>
-                    </form>
+                    </div>
                 </div>
-            </main>
-            
-            <footer className="mt-8 text-center">
-                <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Pay later functionality enabled</p>
-            </footer>
+            </div>
         </div>
-    </div>
-);};
+    );
+};
+
 export default BookService;

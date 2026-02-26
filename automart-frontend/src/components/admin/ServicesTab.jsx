@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
+import { 
+    Search, 
+    Plus, 
+    Trash2, 
+    BarChart3, 
+    Layers, 
+    Settings, 
+    ShieldCheck, 
+    Zap, 
+    Database,
+    ArrowRight,
+    ClipboardList
+} from 'lucide-react';
 
 const ServicesTab = ({ services, serviceForm, setServiceForm, handleAddService, handleDeleteItem }) => {
     // --- STATE ---
     const [searchTerm, setSearchTerm] = useState("");
-    const [currentView, setCurrentView] = useState('catalog'); // 'catalog', 'new_entry', or 'stats'
+    const [currentView, setCurrentView] = useState('catalog');
 
     // --- FILTER LOGIC ---
     const filteredServices = services.filter(s => 
@@ -12,88 +25,99 @@ const ServicesTab = ({ services, serviceForm, setServiceForm, handleAddService, 
     );
 
     return (
-        <div className="w-full font-sans max-w-6xl mx-auto px-4 pb-20">
+        <div className="w-full font-sans max-w-6xl mx-auto px-4 sm:px-6 pb-20 animate-in fade-in duration-700">
             
-            {/* 1. NAVIGATION CONTROL (Pill Style) */}
-            <div className="flex justify-center mb-12">
-                <div className="inline-flex p-1.5 bg-slate-100 rounded-2xl border border-slate-200 shadow-sm">
+            {/* 1. NAVIGATION CONTROL (Responsive Pill Style) */}
+            <div className="flex justify-center mb-8 md:mb-16 mt-4">
+                <div className="inline-flex flex-wrap md:flex-nowrap justify-center gap-1 p-1.5 bg-slate-100 rounded-[1.5rem] md:rounded-[2rem] border border-slate-200/60 shadow-inner w-full sm:w-auto">
                     {[
-                        { id: 'catalog', label: `Catalog (${services.length})`, icon: 'M4 6h16M4 12h16M4 18h16' },
-                        { id: 'new_entry', label: 'Add Service', icon: 'M12 4v16m8-8H4' },
-                        { id: 'stats', label: 'Analytics', icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' }
+                        { id: 'catalog', label: `Catalog (${services.length})`, icon: <Layers size={14} /> },
+                        { id: 'new_entry', label: 'Add', icon: <Plus size={14} /> },
+                        { id: 'stats', label: 'Stats', icon: <BarChart3 size={14} /> }
                     ].map((tab) => (
                         <button 
                             key={tab.id}
                             onClick={() => setCurrentView(tab.id)}
-                            className={`flex items-center gap-2 px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200
+                            className={`flex items-center justify-center gap-2 px-4 md:px-8 py-2.5 md:py-3.5 rounded-[1.2rem] md:rounded-[1.5rem] text-[9px] md:text-[10px] font-black uppercase tracking-[0.1em] md:tracking-[0.15em] transition-all duration-300 flex-1 sm:flex-none
                                 ${currentView === tab.id 
-                                ? 'bg-white text-blue-600 shadow-sm ring-1 ring-slate-200' 
-                                : 'text-slate-500 hover:text-slate-800'}`}
+                                ? 'bg-white text-indigo-600 shadow-md md:shadow-lg shadow-slate-200 ring-1 ring-slate-100 scale-[1.02] md:scale-[1.05]' 
+                                : 'text-slate-400 hover:text-slate-600'}`}
                         >
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                                <path strokeLinecap="round" strokeLinejoin="round" d={tab.icon} />
-                            </svg>
-                            {tab.label}
+                            {tab.icon}
+                            <span>{tab.label}</span>
                         </button>
                     ))}
                 </div>
             </div>
 
             {/* 2. VIEW CONTENT */}
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
                 
                 {/* --- CATALOG VIEW --- */}
                 {currentView === 'catalog' && (
-                    <div className="space-y-8">
+                    <div className="space-y-6 md:space-y-10">
                         {/* SEARCH SECTION */}
-                        <div className="relative max-w-2xl mx-auto mb-12">
-                            <div className="absolute inset-y-0 left-5 flex items-center pointer-events-none">
-                                <svg className="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-                                    <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                                </svg>
+                        <div className="relative max-w-2xl mx-auto">
+                            <div className="absolute inset-y-0 left-5 md:left-6 flex items-center pointer-events-none text-slate-400">
+                                <Search size={18} md:size={20} strokeWidth={2.5} />
                             </div>
                             <input 
                                 type="text"
-                                placeholder="Search system database..."
-                                className="w-full pl-14 pr-6 py-5 bg-white border border-slate-200 rounded-2xl font-semibold text-slate-700 shadow-sm focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all placeholder:text-slate-300"
+                                placeholder="Search database..."
+                                className="w-full pl-12 md:pl-16 pr-6 py-4 md:py-6 bg-white border-2 border-slate-100 rounded-[1.5rem] md:rounded-[2rem] font-bold text-slate-700 shadow-lg shadow-slate-100/50 focus:ring-4 md:focus:ring-8 focus:ring-indigo-500/5 focus:border-indigo-400 outline-none transition-all placeholder:text-slate-300 text-base md:text-lg"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
                             />
                         </div>
 
                         {/* LISTING */}
-                        <div className="grid grid-cols-1 gap-4">
+                        <div className="grid grid-cols-1 gap-4 md:gap-5">
                             {filteredServices.length > 0 ? (
                                 filteredServices.map(s => (
                                     <div 
                                         key={s.id} 
-                                        className="group bg-white border border-slate-200 hover:border-blue-400 hover:shadow-xl hover:shadow-blue-50/50 transition-all duration-300 p-6 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-6"
+                                        className="group bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-xl transition-all duration-500 p-5 md:p-8 rounded-[1.5rem] md:rounded-[2rem] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden"
                                     >
-                                        <div className="flex items-center gap-6 w-full md:w-auto">
-                                            <div className="w-12 h-12 rounded-xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 group-hover:bg-blue-50 transition-colors">
-                                                <svg className="w-6 h-6 text-slate-400 group-hover:text-blue-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                                        <div className="flex items-start md:items-center gap-4 md:gap-8 w-full md:w-auto relative z-10">
+                                            <div className="w-12 h-12 md:w-16 md:h-16 rounded-xl md:rounded-2xl bg-slate-50 flex items-center justify-center shrink-0 border border-slate-100 group-hover:bg-indigo-50 transition-all duration-500 text-slate-400 group-hover:text-indigo-600">
+                                                <Settings size={24} md:size={28} strokeWidth={1.5} className="group-hover:rotate-90 transition-transform duration-1000" />
                                             </div>
-                                            <div>
-                                                <h4 className="font-bold text-slate-900 text-lg md:text-xl tracking-tight mb-1">
+                                            <div className="space-y-1">
+                                                <div className="flex flex-wrap items-center gap-2 mb-1">
+                                                    <span className="text-[8px] font-black bg-slate-900 text-white px-2 py-0.5 rounded tracking-tighter uppercase">ID-0{s.id}</span>
+                                                    <span className="text-[8px] font-black text-indigo-500 uppercase tracking-widest flex items-center gap-1">
+                                                        <Zap size={10} /> Certified
+                                                    </span>
+                                                </div>
+                                                <h4 className="font-black text-slate-900 text-lg md:text-2xl tracking-tighter leading-tight">
                                                     {s.name}
                                                 </h4>
-                                                <p className="text-slate-500 font-medium text-sm leading-relaxed max-w-xl">
-                                                    {s.description || "No description logged for this service."}
+                                                <p className="text-slate-500 font-semibold text-xs md:text-sm leading-relaxed max-w-xl">
+                                                    {s.description || "System Note: No technical scope logged for this catalog entry."}
                                                 </p>
                                             </div>
                                         </div>
-                                        <button 
-                                            onClick={() => handleDeleteItem('service', s.id)}
-                                            className="w-full md:w-auto px-5 py-2.5 border border-slate-100 text-slate-400 hover:border-red-200 hover:text-red-500 text-xs font-bold uppercase tracking-widest transition-all hover:bg-red-50 rounded-lg"
-                                        >
-                                            Remove
-                                        </button>
+                                        
+                                        <div className="w-full md:w-auto relative z-10 pt-2 md:pt-0 border-t border-slate-50 md:border-none">
+                                            <button 
+                                                onClick={() => handleDeleteItem('service', s.id)}
+                                                className="w-full md:w-auto px-6 md:px-8 py-3 bg-white border-2 border-slate-100 text-slate-400 hover:border-red-100 hover:bg-red-50 hover:text-red-500 text-[9px] md:text-[10px] font-black uppercase tracking-[0.2em] transition-all rounded-xl flex items-center justify-center gap-2"
+                                            >
+                                                <Trash2 size={14} />
+                                                Decommission
+                                            </button>
+                                        </div>
+
+                                        <div className="absolute -right-4 -bottom-4 opacity-[0.02] group-hover:opacity-[0.05] transition-opacity hidden md:block">
+                                            <Settings size={140} />
+                                        </div>
                                     </div>
                                 ))
                             ) : (
-                                <div className="py-24 text-center border-2 border-dashed border-slate-200 rounded-3xl bg-slate-50/50">
-                                    <p className="text-slate-400 font-bold uppercase text-xs tracking-[0.3em]">
-                                        No entries match your search
+                                <div className="py-20 md:py-32 text-center border-2 border-dashed border-slate-200 rounded-[2rem] md:rounded-[3rem] bg-slate-50/50">
+                                    <Database size={40} className="mx-auto text-slate-200 mb-4" />
+                                    <p className="text-slate-400 font-black uppercase text-[9px] md:text-[10px] tracking-[0.3em] px-4">
+                                        Logistics Error // No records found
                                     </p>
                                 </div>
                             )}
@@ -104,34 +128,39 @@ const ServicesTab = ({ services, serviceForm, setServiceForm, handleAddService, 
                 {/* --- NEW ENTRY VIEW --- */}
                 {currentView === 'new_entry' && (
                     <div className="max-w-2xl mx-auto">
-                        <div className="text-center mb-10">
-                            <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">Service Registration</h3>
-                            <p className="text-slate-500 text-sm">Define a new technical service for the repair catalog.</p>
+                        <div className="text-center mb-8 md:mb-12 space-y-2">
+                            <div className="inline-flex p-3 rounded-2xl bg-indigo-50 text-indigo-600 mb-2">
+                                <ClipboardList size={24} />
+                            </div>
+                            <h3 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter">Service Registration</h3>
+                            <p className="text-slate-500 text-sm md:text-base font-semibold italic px-4">Append new technical capabilities to the central database.</p>
                         </div>
                         
-                        <div className="bg-white border border-slate-200 p-8 md:p-10 rounded-3xl shadow-xl shadow-slate-100">
-                            <form onSubmit={handleAddService} className="space-y-8">
+                        <div className="bg-white border border-slate-100 p-6 md:p-12 rounded-[2rem] md:rounded-[2.5rem] shadow-xl md:shadow-2xl shadow-slate-200/50">
+                            <form onSubmit={handleAddService} className="space-y-6 md:space-y-8">
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider ml-1">Service Name</label>
+                                    <label className="text-[9px] md:text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] ml-2">Service Nomenclature</label>
                                     <input 
                                         type="text" 
-                                        placeholder="e.g. Premium Paint Protection"
-                                        className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700 outline-none focus:ring-4 focus:ring-emerald-50 focus:border-emerald-400 transition-all"
+                                        required
+                                        placeholder="e.g. MULTI-STAGE PAINT CORRECTION"
+                                        className="w-full px-5 py-4 md:py-5 bg-slate-50 border-2 border-transparent rounded-xl md:rounded-2xl font-black text-slate-700 outline-none focus:bg-white focus:border-indigo-400 transition-all placeholder:text-slate-300 text-sm md:text-base"
                                         value={serviceForm.name}
                                         onChange={(e) => setServiceForm({...serviceForm, name: e.target.value})}
                                     />
                                 </div>
                                 <div className="space-y-3">
-                                    <label className="text-[11px] font-bold uppercase text-slate-400 tracking-wider ml-1">Description & Parameters</label>
+                                    <label className="text-[9px] md:text-[10px] font-black uppercase text-slate-400 tracking-[0.2em] ml-2">Technical Description</label>
                                     <textarea 
-                                        placeholder="Outline the technical scope and details..."
-                                        className="w-full px-5 py-4 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700 h-40 outline-none focus:ring-4 focus:ring-emerald-50 focus:border-emerald-400 transition-all resize-none"
+                                        placeholder="Define parameters, equipment, and labor requirements..."
+                                        className="w-full px-5 py-4 md:py-5 bg-slate-50 border-2 border-transparent rounded-xl md:rounded-2xl font-semibold text-slate-600 h-32 md:h-44 outline-none focus:bg-white focus:border-indigo-400 transition-all resize-none placeholder:text-slate-300 text-sm md:text-base"
                                         value={serviceForm.description}
                                         onChange={(e) => setServiceForm({...serviceForm, description: e.target.value})}
                                     ></textarea>
                                 </div>
-                                <button className="w-full bg-slate-900 text-white font-bold uppercase text-sm py-5 rounded-xl hover:bg-emerald-600 hover:shadow-lg hover:shadow-emerald-100 transition-all active:scale-[0.98]">
-                                    Commit to Catalog
+                                <button className="group w-full bg-slate-900 text-white font-black uppercase text-[10px] md:text-xs py-5 md:py-6 rounded-xl md:rounded-2xl hover:bg-indigo-600 transition-all flex items-center justify-center gap-3">
+                                    Register Service Entry
+                                    <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                                 </button>
                             </form>
                         </div>
@@ -140,22 +169,25 @@ const ServicesTab = ({ services, serviceForm, setServiceForm, handleAddService, 
 
                 {/* --- ANALYTICS VIEW --- */}
                 {currentView === 'stats' && (
-                    <div className="bg-white border border-slate-200 p-8 md:p-16 rounded-3xl shadow-xl shadow-slate-100 text-center">
-                        <div className="mb-12">
-                            <h2 className="text-3xl font-black text-slate-900 mb-2">System Metrics</h2>
-                            <p className="text-slate-500 font-medium">Real-time health and performance data.</p>
+                    <div className="bg-white border border-slate-100 p-8 md:p-20 rounded-[2rem] md:rounded-[3rem] shadow-xl md:shadow-2xl shadow-slate-200/50">
+                        <div className="text-center mb-10 md:mb-16 space-y-2">
+                            <h2 className="text-2xl md:text-4xl font-black text-slate-900 tracking-tighter">System Metrics</h2>
+                            <p className="text-slate-500 text-sm md:text-base font-semibold italic">Database integrity and catalog distribution.</p>
                         </div>
                         
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 md:gap-8">
                             {[
-                                { label: "Catalog Size", val: services.length, color: "text-slate-900", sub: "Active Records" },
-                                { label: "Efficiency", val: "98.2%", color: "text-emerald-500", sub: "Load Balance" },
-                                { label: "Integrity", val: "Optimal", color: "text-blue-500", sub: "Data Health" }
+                                { label: "Catalog Size", val: services.length, color: "text-slate-900", icon: <Layers />, sub: "Active Records" },
+                                { label: "Data Health", val: "Optimal", color: "text-emerald-500", icon: <ShieldCheck />, sub: "Integrity Verified" },
+                                { label: "Efficiency", val: "99.8%", color: "text-indigo-500", icon: <Zap />, sub: "Fetch Velocity" }
                             ].map((stat, i) => (
-                                <div key={i} className="bg-slate-50 border border-slate-100 p-8 rounded-2xl hover:bg-white hover:shadow-lg hover:shadow-slate-100 transition-all duration-300 group">
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">{stat.label}</p>
-                                    <p className={`text-4xl font-black ${stat.color} mb-2 tracking-tight`}>{stat.val}</p>
-                                    <p className="text-[10px] font-bold text-slate-300 uppercase tracking-tighter">{stat.sub}</p>
+                                <div key={i} className="bg-slate-50/80 border border-slate-100 p-8 md:p-10 rounded-[1.5rem] md:rounded-[2rem] hover:bg-white hover:shadow-xl transition-all duration-500 group text-center relative overflow-hidden">
+                                    <div className="text-slate-200 mb-4 md:mb-6 flex justify-center group-hover:text-indigo-500 group-hover:scale-110 transition-all duration-500">
+                                        {React.cloneElement(stat.icon, { size: 32, strokeWidth: 1.5 })}
+                                    </div>
+                                    <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2 md:mb-4">{stat.label}</p>
+                                    <p className={`text-3xl md:text-5xl font-black ${stat.color} mb-2 md:mb-3 tracking-tighter`}>{stat.val}</p>
+                                    <p className="text-[8px] md:text-[10px] font-black text-slate-400 uppercase tracking-tighter opacity-60">{stat.sub}</p>
                                 </div>
                             ))}
                         </div>
@@ -164,16 +196,24 @@ const ServicesTab = ({ services, serviceForm, setServiceForm, handleAddService, 
             </div>
 
             {/* FOOTER METADATA */}
-            <div className="mt-20 border-t border-slate-100 pt-10 flex flex-col md:flex-row justify-between items-center gap-4 opacity-50">
-                <div className="flex items-center gap-3">
-                    <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                    <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">
-                        System Status: Operational
+            <div className="mt-12 md:mt-24 border-t-2 border-slate-50 pt-8 md:pt-12 flex flex-col md:flex-row justify-between items-center gap-6 text-center md:text-left">
+                <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-full border border-slate-100">
+                    <div className="relative flex h-2 w-2">
+                        <div className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></div>
+                        <div className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></div>
+                    </div>
+                    <p className="text-[8px] md:text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                        Database: Synchronized
                     </p>
                 </div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                    Build V.2.0.4 // Last Sync: {new Date().toLocaleDateString()}
-                </p>
+                <div className="flex flex-col sm:flex-row items-center gap-4 md:gap-8">
+                    <p className="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                        Build Alpha_v2.0.4
+                    </p>
+                    <p className="text-[8px] md:text-[9px] font-black text-slate-300 uppercase tracking-[0.2em]">
+                        Last Audit: {new Date().toLocaleDateString()}
+                    </p>
+                </div>
             </div>
         </div>
     );

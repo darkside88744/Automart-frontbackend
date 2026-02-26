@@ -13,7 +13,9 @@ import {
     ShieldCheck, 
     Truck,
     Filter,
-    ArrowRight
+    ArrowRight,
+    Cpu,
+    CreditCard
 } from 'lucide-react';
 
 const SpareParts = () => {
@@ -71,7 +73,7 @@ const SpareParts = () => {
         e.preventDefault();
         if (!stripe || !elements) return;
         if (selectedPart.stock < quantity) {
-            alert("Insufficient stock available.");
+            alert("INSUFFICIENT_STOCK_PROTOCOL_ERROR");
             return;
         }
 
@@ -89,7 +91,7 @@ const SpareParts = () => {
                 payment_method: {
                     card: elements.getElement(CardElement),
                     billing_details: {
-                        name: localStorage.getItem('username') || 'Guest User',
+                        name: localStorage.getItem('username') || 'Authorized User',
                         phone: userData.phone,
                     },
                 },
@@ -102,154 +104,154 @@ const SpareParts = () => {
                 await api.post(`/part-orders/${data.order_id}/verify_part_payment/`, {
                     payment_intent_id: result.paymentIntent.id
                 });
-                
-                alert("Order placed successfully.");
-                setShowDetail(false);
                 navigate('/dashboard'); 
             }
         } catch (err) {
-            alert(err.response?.data?.error || "Transaction failed.");
+            alert(err.response?.data?.error || "PROTOCOL_FAILURE: TRANSACTION_ABORTED");
         } finally {
             setProcessing(false);
         }
     };
 
-    // --- IMPROVED FILTERING LOGIC ---
     const filteredParts = parts.filter(part => {
         const search = searchQuery.toLowerCase().trim();
-        
-        // Search matches name, brand, OR model
         const matchesSearch = 
             part.name?.toLowerCase().includes(search) ||
             part.brand?.toLowerCase().includes(search) ||
             part.model?.toLowerCase().includes(search);
 
-        // Vehicle Matching (Robust against case and whitespace)
         const vMake = vehicle?.make?.toLowerCase().trim() || "";
         const vModel = vehicle?.model?.toLowerCase().trim() || "";
-        
         const pMake = (part.make || part.brand || "").toLowerCase().trim();
         const pModel = (part.model || "").toLowerCase().trim();
 
-        const isMatchedVehicle = vehicle && 
-            pMake === vMake && 
-            pModel.includes(vModel); // .includes handles variations like "Civic 2022"
+        const isMatchedVehicle = vehicle && pMake === vMake && pModel.includes(vModel);
 
-        if (onlyShowMatched && vehicle) {
-            return matchesSearch && isMatchedVehicle;
-        }
-        
+        if (onlyShowMatched && vehicle) return matchesSearch && isMatchedVehicle;
         return matchesSearch;
     });
 
     if (loading) return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-white">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-[#FBFCFE]">
             <div className="flex space-x-2">
                 <div className="w-3 h-3 bg-indigo-600 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
                 <div className="w-3 h-3 bg-indigo-600 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
                 <div className="w-3 h-3 bg-indigo-600 rounded-full animate-bounce"></div>
             </div>
-            <p className="mt-6 text-sm font-bold text-slate-500 tracking-[0.2em] uppercase">Initializing Inventory...</p>
+            <p className="mt-6 text-[10px] font-black text-slate-400 tracking-[0.3em] uppercase">Inventory_Sync_Active</p>
         </div>
     );
 
     return (
-        <div className="min-h-screen w-full bg-[#f8fafc] text-slate-900 font-sans selection:bg-indigo-100 selection:text-indigo-700">
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24">
+        <div className="min-h-screen w-full bg-[#FBFCFE] text-slate-900 font-sans selection:bg-indigo-600 selection:text-white overflow-x-hidden">
+            
+            {/* AMBIENT BACKGROUND */}
+            <div className="fixed top-[-10%] right-[-10%] w-[50%] h-[50%] bg-indigo-50/40 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+            <div className="fixed bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-slate-100/60 rounded-full blur-[120px] pointer-events-none -z-10"></div>
+
+            <div className="max-w-7xl mx-auto px-6 pt-12 pb-24">
                 
-                <header className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-16 border-b border-slate-200 pb-12">
-                    <div className="max-w-2xl">
-                        <nav className="flex items-center gap-2 text-xs font-black text-indigo-600 uppercase tracking-[0.2em] mb-4">
+                {/* HEADER SECTION */}
+                <header className="flex flex-col lg:flex-row lg:items-end justify-between gap-12 mb-16 border-b border-slate-100 pb-16">
+                    <div className="max-w-3xl">
+                        <motion.div 
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            className="flex items-center gap-2 text-[10px] font-black text-indigo-600 uppercase tracking-[0.3em] mb-6"
+                        >
                             <ShoppingBag size={14} />
-                            <span>Catalog</span>
-                            <ChevronRight size={12} className="text-slate-300" />
-                            <span className="text-slate-400">Inventory</span>
-                        </nav>
-                        <h1 className="text-4xl md:text-7xl font-black tracking-tighter text-slate-950 mb-6 uppercase">
-                            Spare <span className="text-indigo-600">Parts.</span>
+                            <span>Logistics Division</span>
+                            <ChevronRight size={10} className="text-slate-300" />
+                            <span className="text-slate-400">Inventory Catalog</span>
+                        </motion.div>
+                        
+                        <h1 className="text-5xl md:text-8xl font-black tracking-tight text-slate-950 mb-8 leading-[0.85] italic uppercase">
+                            Spare <br /> 
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-violet-600">Parts.</span>
                         </h1>
-                        <p className="text-lg text-slate-500 leading-relaxed max-w-xl font-medium">
+                        
+                        <p className="text-sm md:text-base text-slate-500 leading-relaxed max-w-xl font-medium">
                             {onlyShowMatched && vehicle 
-                                ? `Showing certified components strictly compatible with your ${vehicle.make} ${vehicle.model}.`
-                                : "Browse our full technical inventory of high-performance automotive components and OEM spares."}
+                                ? `Engineered components strictly calibrated for the ${vehicle.make} ${vehicle.model} chassis system.`
+                                : "The global technical repository for high-performance automotive components and OEM certified spares."}
                         </p>
                     </div>
 
-                    <div className="flex flex-col items-start md:items-end gap-6">
+                    <div className="flex flex-col items-start lg:items-end gap-6">
                         {vehicle && (
                             <button 
                                 onClick={() => setOnlyShowMatched(!onlyShowMatched)}
-                                className={`flex items-center gap-3 px-6 py-3 rounded-2xl border transition-all font-bold text-sm ${
+                                className={`flex items-center gap-3 px-8 py-4 rounded-2xl border transition-all text-[10px] font-black uppercase tracking-widest ${
                                     onlyShowMatched 
-                                    ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-100' 
+                                    ? 'bg-slate-950 border-slate-950 text-white shadow-xl shadow-indigo-100' 
                                     : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-600'
                                 }`}
                             >
-                                <Filter size={16} />
-                                {onlyShowMatched ? `Filtered for ${vehicle.model}` : 'Show All Parts'}
+                                <Filter size={14} />
+                                {onlyShowMatched ? `CHASSIS_LOCK: ${vehicle.model}` : 'DISENGAGE_FILTER'}
                             </button>
                         )}
-                        <div className="flex items-center gap-6 text-[10px] font-black uppercase tracking-widest text-slate-400">
-                            <div className="flex items-center gap-2"><ShieldCheck size={14} className="text-indigo-600"/> Verified Spares</div>
-                            <div className="flex items-center gap-2"><Truck size={14} className="text-indigo-600"/> Priority Dispatch</div>
+                        <div className="flex items-center gap-6 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+                            <div className="flex items-center gap-2"><ShieldCheck size={12} className="text-indigo-600"/> OEM_VERIFIED</div>
+                            <div className="flex items-center gap-2"><Truck size={12} className="text-indigo-600"/> GLOBAL_LOGISTICS</div>
                         </div>
                     </div>
                 </header>
 
-                <div className="relative mb-12 group">
-                    <div className="absolute inset-y-0 left-6 flex items-center pointer-events-none">
-                        <Search className="text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={22} />
+                {/* SEARCH INTERFACE */}
+                <div className="relative mb-20 group">
+                    <div className="absolute inset-y-0 left-8 flex items-center pointer-events-none">
+                        <Search className="text-slate-300 group-focus-within:text-indigo-600 transition-colors" size={20} />
                     </div>
                     <input 
                         type="text" 
-                        placeholder={`Search ${onlyShowMatched ? vehicle?.model : 'all'} by brand, model or name...`}
+                        placeholder={`INITIATE SEARCH: ${onlyShowMatched ? vehicle?.model : 'GLOBAL_CATALOG'}...`}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full bg-white border border-slate-200 rounded-[2rem] pl-16 pr-8 py-6 text-xl shadow-xl shadow-slate-200/40 focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all outline-none placeholder:text-slate-300 font-medium"
+                        className="w-full bg-white border border-slate-200 rounded-3xl pl-20 pr-10 py-7 text-sm font-bold shadow-[0_15px_40px_rgba(0,0,0,0.03)] focus:ring-4 focus:ring-indigo-50/50 focus:border-indigo-500 transition-all outline-none placeholder:text-slate-300 tracking-wide"
                     />
                 </div>
 
+                {/* PARTS GRID */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
                     {filteredParts.map((part) => (
                         <motion.div 
                             key={part.id}
                             layout
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            whileHover={{ y: -8 }}
+                            whileHover={{ y: -10 }}
                             onClick={() => handleOpenDetail(part)}
-                            className="group bg-white rounded-[2.5rem] border border-slate-200 overflow-hidden cursor-pointer transition-all hover:shadow-2xl hover:border-indigo-200"
+                            className="group bg-white rounded-[2rem] border border-slate-100 overflow-hidden cursor-pointer transition-all hover:shadow-[0_30px_60px_rgba(0,0,0,0.06)] hover:border-indigo-100"
                         >
-                            <div className="relative aspect-square bg-slate-50 flex items-center justify-center p-8">
+                            <div className="relative aspect-square bg-[#F8FAFC] flex items-center justify-center p-10">
                                 {vehicle && part.make?.toLowerCase().trim() === vehicle.make?.toLowerCase().trim() && (
-                                    <div className="absolute top-6 left-6 bg-indigo-600 text-white text-[9px] font-black px-4 py-1.5 rounded-full shadow-lg z-10 tracking-widest uppercase">
-                                        Perfect Match
+                                    <div className="absolute top-6 left-6 bg-indigo-600 text-white text-[8px] font-black px-4 py-1.5 rounded-full shadow-lg z-10 tracking-[0.2em] uppercase">
+                                        CHASSIS_MATCH
                                     </div>
                                 )}
                                 <img 
                                     src={part.image || 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?q=80&w=600'} 
                                     alt={part.name} 
-                                    className={`w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 ${part.stock === 0 ? 'grayscale opacity-30' : ''}`} 
+                                    className={`w-full h-full object-contain mix-blend-multiply transition-transform duration-700 group-hover:scale-110 ${part.stock === 0 ? 'grayscale opacity-30' : ''}`} 
                                 />
                                 {part.stock <= 0 && (
-                                    <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center">
-                                        <span className="text-xs font-black text-slate-500 uppercase tracking-[0.3em] bg-white px-4 py-2 rounded-full border border-slate-200">Out of Stock</span>
+                                    <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center">
+                                        <span className="text-[9px] font-black text-slate-500 uppercase tracking-[0.3em] bg-white px-5 py-2.5 rounded-full border border-slate-200 shadow-sm">DEPLETED</span>
                                     </div>
                                 )}
                             </div>
 
                             <div className="p-8">
-                                <div className="flex justify-between items-start mb-2">
-                                    <p className="text-[10px] font-black text-indigo-600 uppercase tracking-widest">{part.brand || 'OEM Standard'}</p>
-                                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">{part.make} {part.model}</p>
+                                <div className="flex justify-between items-start mb-3">
+                                    <p className="text-[9px] font-black text-indigo-600 uppercase tracking-widest">{part.brand || 'APEX_OEM'}</p>
+                                    <p className="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{part.make} {part.model}</p>
                                 </div>
-                                <h3 className="text-xl font-bold text-slate-900 mb-6 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-tight">
+                                <h3 className="text-lg font-bold text-slate-950 mb-8 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-tight uppercase italic">
                                     {part.name}
                                 </h3>
-                                <div className="flex items-center justify-between pt-4 border-t border-slate-50">
-                                    <span className="text-2xl font-black text-slate-950 tracking-tighter">₹{part.price.toLocaleString()}</span>
-                                    <div className="w-10 h-10 bg-slate-950 text-white rounded-full flex items-center justify-center group-hover:bg-indigo-600 transition-all transform group-hover:rotate-[-45deg]">
-                                        <ArrowRight size={18} />
+                                <div className="flex items-center justify-between pt-6 border-t border-slate-50">
+                                    <span className="text-xl font-black text-slate-950 tracking-tighter">₹{part.price.toLocaleString()}</span>
+                                    <div className="w-10 h-10 bg-slate-950 text-white rounded-xl flex items-center justify-center group-hover:bg-indigo-600 transition-all transform group-hover:rotate-[-45deg] shadow-lg shadow-slate-200">
+                                        <ArrowRight size={16} />
                                     </div>
                                 </div>
                             </div>
@@ -258,136 +260,134 @@ const SpareParts = () => {
                 </div>
 
                 {filteredParts.length === 0 && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-32 text-center rounded-[3rem] border-2 border-dashed border-slate-200 bg-white">
-                        <div className="inline-flex p-6 rounded-full bg-slate-50 text-slate-300 mb-6">
+                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="py-32 text-center rounded-[3rem] bg-white border border-slate-100 shadow-sm">
+                        <div className="inline-flex p-8 rounded-full bg-slate-50 text-slate-200 mb-8">
                             <AlertCircle size={48} />
                         </div>
-                        <h3 className="text-2xl font-bold text-slate-900 uppercase tracking-tight">No matching components</h3>
-                        <p className="text-slate-500 mt-3 font-medium">We couldn't find matches for this selection.</p>
+                        <h3 className="text-xl font-black text-slate-950 uppercase tracking-tight">Zero Matches Found</h3>
+                        <p className="text-slate-400 mt-3 text-sm font-medium">Search criteria yielded no technical results.</p>
                         {onlyShowMatched && (
                             <button 
                                 onClick={() => setOnlyShowMatched(false)}
-                                className="mt-8 px-8 py-3 bg-slate-950 text-white rounded-full font-bold text-sm uppercase tracking-widest hover:bg-indigo-600 transition-colors"
+                                className="mt-10 px-10 py-4 bg-slate-950 text-white rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-indigo-600 transition-all active:scale-95 shadow-xl shadow-slate-200"
                             >
-                                Browse Entire Catalog
+                                DISENGAGE_LOCK
                             </button>
                         )}
                     </motion.div>
                 )}
             </div>
 
+            {/* PRODUCT DETAIL & CHECKOUT MODAL */}
             <AnimatePresence>
                 {showDetail && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-8">
+                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-8">
                         <motion.div 
                             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                             onClick={() => !processing && setShowDetail(false)}
-                            className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+                            className="absolute inset-0 bg-slate-950/40 backdrop-blur-xl"
                         />
                         
                         <motion.div 
-                            initial={{ scale: 0.9, opacity: 0, y: 40 }}
+                            initial={{ scale: 0.95, opacity: 0, y: 20 }}
                             animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.9, opacity: 0, y: 40 }}
-                            className="relative bg-white w-full max-w-6xl rounded-[3rem] overflow-hidden flex flex-col lg:flex-row shadow-2xl min-h-[700px] max-h-[90vh]"
+                            exit={{ scale: 0.95, opacity: 0, y: 20 }}
+                            className="relative bg-white w-full max-w-6xl md:rounded-[3rem] overflow-hidden flex flex-col lg:flex-row shadow-2xl h-full md:h-auto md:min-h-[750px] max-h-screen md:max-h-[90vh]"
                         >
-                            <div className="w-full lg:w-[55%] bg-slate-50 p-8 md:p-16 flex flex-col">
-                                <div className="flex items-center gap-2 text-indigo-600 font-black text-[10px] tracking-[0.3em] mb-6 uppercase">
-                                    <CheckCircle2 size={16} />
-                                    {selectedPart?.make?.toLowerCase() === vehicle?.make?.toLowerCase() ? 'Compatibility Guaranteed' : `Fits ${selectedPart?.make} ${selectedPart?.model}`}
+                            {/* LEFT SIDE: PRODUCT VISUAL */}
+                            <div className="w-full lg:w-[50%] bg-[#F8FAFC] p-10 md:p-20 flex flex-col relative">
+                                <button onClick={() => setShowDetail(false)} className="lg:hidden absolute top-8 right-8 p-3 bg-white rounded-full shadow-xl">
+                                    <X size={20} />
+                                </button>
+
+                                <div className="flex items-center gap-2 text-indigo-600 font-black text-[9px] tracking-[0.3em] mb-8 uppercase">
+                                    <Cpu size={14} />
+                                    {selectedPart?.make?.toLowerCase() === vehicle?.make?.toLowerCase() ? 'Verified System Calibration' : `Compatibility: ${selectedPart?.make}`}
                                 </div>
-                                <h2 className="text-4xl md:text-6xl font-black text-slate-950 mb-8 leading-[0.9] tracking-tighter uppercase">
+                                <h2 className="text-4xl md:text-6xl font-black text-slate-950 mb-10 leading-[0.9] tracking-tighter uppercase italic">
                                     {selectedPart?.name}
                                 </h2>
                                 
-                                <div className="grid grid-cols-2 gap-8 mb-12">
-                                    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Stock Availability</p>
+                                <div className="grid grid-cols-2 gap-4 mb-12">
+                                    <div className="bg-white p-5 rounded-[1.5rem] border border-slate-100 shadow-sm">
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Availability</p>
                                         <div className="flex items-center gap-2">
-                                            <div className={`w-2 h-2 rounded-full ${selectedPart?.stock > 0 ? 'bg-emerald-500' : 'bg-red-500'} animate-pulse`}></div>
-                                            <span className="text-sm font-bold">{selectedPart?.stock > 0 ? `${selectedPart.stock} Units Available` : 'Backordered'}</span>
+                                            <div className={`w-1.5 h-1.5 rounded-full ${selectedPart?.stock > 0 ? 'bg-emerald-500' : 'bg-red-500'} animate-pulse`}></div>
+                                            <span className="text-[10px] font-black uppercase tracking-wide">{selectedPart?.stock > 0 ? `${selectedPart.stock} UNITS` : 'BACKORDERED'}</span>
                                         </div>
                                     </div>
-                                    <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
-                                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">Logistics</p>
-                                        <span className="text-sm font-bold flex items-center gap-2"><Truck size={14} className="text-indigo-600"/> Express 48h Delivery</span>
+                                    <div className="bg-white p-5 rounded-[1.5rem] border border-slate-100 shadow-sm">
+                                        <p className="text-[8px] font-black text-slate-400 uppercase tracking-widest mb-2">Logistics</p>
+                                        <span className="text-[10px] font-black uppercase tracking-wide flex items-center gap-2"><Truck size={12} className="text-indigo-600"/> EXPRESS_48H</span>
                                     </div>
                                 </div>
 
-                                <div className="mt-auto bg-white p-12 rounded-[2rem] border border-slate-200 flex items-center justify-center shadow-inner group">
-                                    <img src={selectedPart?.image} className="max-h-[300px] object-contain transition-transform duration-700 group-hover:scale-110" alt="product" />
+                                <div className="mt-auto flex items-center justify-center p-12 bg-white rounded-[2rem] border border-slate-100 shadow-inner group">
+                                    <img src={selectedPart?.image} className="max-h-[280px] object-contain transition-transform duration-700 group-hover:scale-110" alt="part" />
                                 </div>
                             </div>
 
-                            <div className="w-full lg:w-[45%] bg-white p-8 md:p-16 border-l border-slate-100 overflow-y-auto">
-                                <div className="flex justify-between items-center mb-12">
-                                    <h3 className="text-2xl font-black text-slate-950 uppercase tracking-tight">Checkout</h3>
-                                    <button onClick={() => setShowDetail(false)} className="p-3 hover:bg-slate-100 rounded-full transition-colors text-slate-400">
-                                        <X size={28} />
+                            {/* RIGHT SIDE: CHECKOUT FORM */}
+                            <div className="w-full lg:w-[50%] bg-white p-10 md:p-20 border-l border-slate-100 overflow-y-auto">
+                                <div className="hidden lg:flex justify-end mb-12">
+                                    <button onClick={() => setShowDetail(false)} className="p-3 hover:bg-slate-50 rounded-full transition-colors text-slate-300 hover:text-slate-950">
+                                        <X size={24} />
                                     </button>
                                 </div>
 
-                                <form onSubmit={handlePlaceOrder} className="space-y-8">
-                                    <div className="p-8 bg-slate-50 rounded-[2rem] border border-slate-100">
-                                        <div className="flex items-center justify-between mb-6">
-                                            <span className="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Quantity</span>
-                                            <div className="flex items-center bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                                                <button type="button" className="px-5 py-2 text-xl font-bold hover:bg-slate-50 transition-colors" onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button>
-                                                <span className="px-6 font-black border-x border-slate-200 min-w-[3rem] text-center">{quantity}</span>
-                                                <button type="button" className="px-5 py-2 text-xl font-bold hover:bg-slate-50 transition-colors" onClick={() => setQuantity(Math.min(selectedPart?.stock, quantity + 1))}>+</button>
+                                <form onSubmit={handlePlaceOrder} className="space-y-10">
+                                    <div className="space-y-6">
+                                        <div className="flex items-center justify-between p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Quantity</span>
+                                            <div className="flex items-center bg-white border border-slate-200 rounded-xl overflow-hidden">
+                                                <button type="button" className="px-5 py-2 text-sm font-black hover:bg-slate-50" onClick={() => setQuantity(Math.max(1, quantity - 1))}>-</button>
+                                                <span className="px-6 text-sm font-black border-x border-slate-200 min-w-[3rem] text-center">{quantity}</span>
+                                                <button type="button" className="px-5 py-2 text-sm font-black hover:bg-slate-50" onClick={() => setQuantity(Math.min(selectedPart?.stock, quantity + 1))}>+</button>
                                             </div>
                                         </div>
-                                        <div className="flex items-center justify-between pt-6 border-t border-slate-200">
-                                            <span className="text-xs font-black text-slate-500 uppercase tracking-[0.2em]">Order Total</span>
-                                            <span className="text-3xl font-black text-indigo-600 tracking-tighter">₹{(selectedPart?.price * quantity).toLocaleString()}</span>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div className="space-y-2">
+                                                <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Secure Contact</label>
+                                                <input required type="tel" className="w-full bg-slate-50 border border-slate-100 rounded-xl px-5 py-4 text-xs font-bold outline-none focus:border-indigo-500" value={userData.phone} onChange={(e) => setUserData({...userData, phone: e.target.value})} placeholder="+91" />
+                                            </div>
+                                            <div className="space-y-2">
+                                                <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Pin Code</label>
+                                                <input required type="text" className="w-full bg-slate-50 border border-slate-100 rounded-xl px-5 py-4 text-xs font-bold outline-none focus:border-indigo-500" value={userData.pin} onChange={(e) => setUserData({...userData, pin: e.target.value})} placeholder="000000" />
+                                            </div>
+                                        </div>
+
+                                        <div className="space-y-2">
+                                            <label className="text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">Destination_Address</label>
+                                            <input required type="text" className="w-full bg-slate-50 border border-slate-100 rounded-xl px-5 py-4 text-xs font-bold outline-none focus:border-indigo-500" value={userData.address} onChange={(e) => setUserData({...userData, address: e.target.value})} placeholder="Apt, Street, Sector" />
                                         </div>
                                     </div>
 
-                                    <div className="space-y-5">
-                                        <div className="grid grid-cols-1 gap-5">
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Secure Contact Phone</label>
-                                                <input required type="tel" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-6 py-4 font-bold outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all" value={userData.phone} onChange={(e) => setUserData({...userData, phone: e.target.value})} placeholder="+91" />
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-5">
-                                                <div className="space-y-2">
-                                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">City</label>
-                                                    <input required type="text" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-6 py-4 font-bold outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all" value={userData.city} onChange={(e) => setUserData({...userData, city: e.target.value})} />
-                                                </div>
-                                                <div className="space-y-2">
-                                                    <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Pin Code</label>
-                                                    <input required type="text" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-6 py-4 font-bold outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all" value={userData.pin} onChange={(e) => setUserData({...userData, pin: e.target.value})} />
-                                                </div>
-                                            </div>
-                                            <div className="space-y-2">
-                                                <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1">Destination Address</label>
-                                                <input required type="text" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-6 py-4 font-bold outline-none focus:ring-4 focus:ring-indigo-50 focus:border-indigo-500 transition-all" value={userData.address} onChange={(e) => setUserData({...userData, address: e.target.value})} />
-                                            </div>
+                                    <div className="space-y-4">
+                                        <div className="flex items-center gap-2 text-[8px] font-black text-slate-400 uppercase tracking-widest ml-1">
+                                            <CreditCard size={12} className="text-indigo-600" /> Secure Payment Protocol
                                         </div>
-
-                                        <div className="space-y-3 pt-4">
-                                            <label className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] ml-1 flex items-center gap-2">
-                                                <ShieldCheck size={14} className="text-emerald-500" />
-                                                Stripe Encrypted Payment
-                                            </label>
-                                            <div className="p-6 bg-slate-50 border border-slate-200 rounded-2xl shadow-inner">
-                                                <CardElement options={{ style: { base: { fontSize: '16px', fontWeight: '600', color: '#0f172a', '::placeholder': { color: '#94a3b8' } } } }} />
-                                            </div>
+                                        <div className="p-6 bg-[#F8FAFC] border border-slate-100 rounded-2xl">
+                                            <CardElement options={{ style: { base: { fontSize: '14px', fontWeight: '700', color: '#0f172a', '::placeholder': { color: '#94a3b8' } } } }} />
                                         </div>
                                     </div>
 
-                                    <button 
-                                        disabled={processing || !stripe || selectedPart?.stock === 0}
-                                        type="submit"
-                                        className="w-full bg-slate-950 text-white py-6 rounded-[1.5rem] text-sm font-black uppercase tracking-[0.3em] shadow-2xl shadow-slate-200 hover:bg-indigo-600 transition-all transform active:scale-[0.98] disabled:bg-slate-100 disabled:text-slate-300 disabled:shadow-none"
-                                    >
-                                        {processing ? 'Processing Transaction...' : selectedPart?.stock === 0 ? 'Inventory Depleted' : 'Authorize Payment'}
-                                    </button>
+                                    <div className="pt-6 border-t border-slate-100">
+                                        <div className="flex items-center justify-between mb-8">
+                                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Invoice</span>
+                                            <span className="text-4xl font-black text-indigo-600 tracking-tighter">₹{(selectedPart?.price * quantity).toLocaleString()}</span>
+                                        </div>
 
-                                    <div className="flex flex-col items-center gap-2">
-                                        <p className="text-[9px] font-black text-slate-400 uppercase tracking-[0.2em] flex items-center gap-2">
-                                            <LockIcon /> 256-Bit SSL Encryption
-                                        </p>
+                                        <button 
+                                            disabled={processing || !stripe || selectedPart?.stock === 0}
+                                            type="submit"
+                                            className="group relative w-full bg-slate-950 text-white py-7 rounded-[1.2rem] text-[10px] font-black uppercase tracking-[0.3em] overflow-hidden transition-all duration-300 disabled:opacity-30 active:scale-95 shadow-2xl shadow-slate-100"
+                                        >
+                                            <div className="absolute inset-0 bg-indigo-600 translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                                            <span className="relative z-10">
+                                                {processing ? 'EXECUTING_PROTOCOL...' : 'Authorize Transaction'}
+                                            </span>
+                                        </button>
                                     </div>
                                 </form>
                             </div>
@@ -398,11 +398,5 @@ const SpareParts = () => {
         </div>
     );
 };
-
-const LockIcon = () => (
-    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-    </svg>
-);
 
 export default SpareParts;
