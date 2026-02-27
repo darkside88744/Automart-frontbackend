@@ -436,33 +436,54 @@ class PartOrderViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def cancel_order(self, request, pk=None):
         try:
-            order = self.get_object()
+            # Use a transaction to ensure stock and status update together
+            with transaction.atomic():
+                order = self.get_object()
 
-            send_async_email.delay(
-                "Service Final Quote",
-                f"Order cancellation requested for {order.part.name} completed. Amount will be refunded in due course.",
-                [order.user.email]   
-            )
-            
-            if order.payment_status == 'PAID':
-                if not order.stripe_payment_intent_id:
-                    return Response({'error': 'No payment record found to refund.'}, status=400)
-                
-                refund = stripe.Refund.create(payment_intent=order.stripe_payment_intent_id)
-                if refund.status in ['succeeded', 'pending']:
-                    order.payment_status = 'REFUNDED'
-                else:
-                    return Response({'error': f'Refund failed: {refund.status}'}, status=400)
+                # 1. Check if the order is already cancelled to prevent double-stocking
+                if order.status == 'Cancelled':
+                    return Response({'error': 'Order is already cancelled.'}, status=400)
 
-            if order.status in ['Pending', 'Confirmed']:
+                # 2. Handle Stock Reversal
+                # We only return stock if the payment was successful (since verify_part_payment decrements it)
+                # OR if your system decrements stock at the PENDING stage (adjust based on your logic).
+                if order.payment_status == 'PAID':
+                    part = order.part
+                    part.stock += order.quantity  # Return the items to inventory
+                    part.save()
+
+                # 3. Handle Stripe Refund
+                if order.payment_status == 'PAID':
+                    if not order.stripe_payment_intent_id:
+                        return Response({'error': 'No payment record found to refund.'}, status=400)
+                    
+                    refund = stripe.Refund.create(payment_intent=order.stripe_payment_intent_id)
+                    if refund.status in ['succeeded', 'pending']:
+                        order.payment_status = 'REFUNDED'
+                    else:
+                        # If refund fails, we might not want to cancel yet, or log for manual intervention
+                        return Response({'error': f'Refund failed: {refund.status}'}, status=400)
+
+                # 4. Update Order Status
                 order.status = 'Cancelled'
                 order.save()
+
+                # 5. Notify User
+                send_async_email.delay(
+                    "AutoMart Order Cancelled",
+                    f"Order for {order.part.name} has been cancelled. " + 
+                    ("Your refund has been initiated." if order.payment_status == 'REFUNDED' else ""),
+                    [order.user.email]   
+                )
                 
-                msg = "Order cancelled and refund initiated." if order.payment_status == 'REFUNDED' else "Order cancelled."
-                return Response({'status': msg, 'order_status': order.status, 'payment_status': order.payment_status}, status=status.HTTP_200_OK)
-            
-            return Response({'error': f'Order cannot be cancelled at stage: {order.status}'}, status=400)
+                return Response({
+                    'status': 'Order cancelled and stock updated.',
+                    'order_status': order.status,
+                    'payment_status': order.payment_status
+                }, status=status.HTTP_200_OK)
+
         except Exception as e:
+            logger.error(f"Cancellation Error: {str(e)}")
             return Response({'error': str(e)}, status=400)
 
 # --- ADMIN VIEWSETS ---
