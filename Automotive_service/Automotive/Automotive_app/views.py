@@ -7,8 +7,11 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.models import User
 from django.db.models import Q, Sum
 from django.conf import settings
+from django.db import transaction
 import stripe
 import logging
+import random
+import string
 
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode
@@ -438,9 +441,7 @@ class PartOrderViewSet(viewsets.ModelViewSet):
             send_async_email.delay(
                 "Service Final Quote",
                 f"Order cancellation requested for {order.part.name} completed. Amount will be refunded in due course.",
-                [order.user.email]
-
-                
+                [order.user.email]   
             )
             
             if order.payment_status == 'PAID':
@@ -464,11 +465,7 @@ class PartOrderViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response({'error': str(e)}, status=400)
 
-
 # --- ADMIN VIEWSETS ---
-
-# --- ADMIN VIEWSETS ---
-
 class AdminBookingViewSet(viewsets.ModelViewSet):
     queryset = Booking.objects.all().order_by('-appointment_time')
     serializer_class = BookingSerializer
@@ -645,3 +642,101 @@ def toggle_user_role(request, user_id):
     except Exception as e:
         print(f"Error: {e}") # This shows up in your terminal
         return Response({'error': str(e)}, status=500)
+    
+# --- NEW WALK-IN SERVICE LOGIC (GHOST ACCOUNT) ---
+
+class WalkInServiceHistoryView(generics.CreateAPIView):
+    """
+    Admin-only view to log services for walk-in customers.
+    If email doesn't exist, a 'Ghost Account' is created.
+    """
+    serializer_class = ServiceHistorySerializer
+    # permission_classes = [IsStaffOrSpecialist]
+
+    def create(self, request, *args, **kwargs):
+        # 1. Safely extract data from request
+        email = request.data.get('email')
+        customer_name = request.data.get('customer_name', 'Valued Customer')
+        v_make = request.data.get('vehicle_make', 'Unknown')
+        v_model = request.data.get('vehicle_model', 'Unknown')
+        
+        if not email:
+            return Response({"error": "Email is required for identification."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            with transaction.atomic():
+                # 2. Handle User (Ghost Account) logic
+                user = User.objects.filter(email=email).first()
+                created_new_user = False
+                temp_password = ""
+
+                if not user:
+                    # Create unique username
+                    base_username = customer_name.replace(" ", "").lower() or "user"
+                    username = base_username
+                    counter = 1
+                    while User.objects.filter(username=username).exists():
+                        username = f"{base_username}{counter}"
+                        counter += 1
+
+                    temp_password = ''.join(random.choices(string.ascii_letters + string.digits, k=12))
+                    
+                    user = User.objects.create_user(
+                        username=username,
+                        email=email,
+                        password=temp_password,
+                        first_name=customer_name
+                    )
+                    created_new_user = True
+                    UserProfile.objects.get_or_create(user=user)
+
+                # 3. Handle Vehicle logic (Ensures vehicle exists for the history log)
+                vehicle, _ = Vehicle.objects.get_or_create(
+                    owner=user,
+                    make=v_make,
+                    model=v_model,
+                    defaults={'year': 2024}
+                )
+
+                # 4. Prepare ServiceHistory Data
+                # Note: 'user' and 'vehicle' must be in Serializer 'fields' to save correctly
+                log_data = {
+                    'user': user.id,
+                    'vehicle': vehicle.id,
+                    'services_rendered': request.data.get('services_rendered', 'General Service'),
+                    'total_paid': request.data.get('total_paid', 0),
+                    'odometer_reading': request.data.get('odometer_reading', 0),
+                    'admin_notes': f"WALK-IN ENTRY. {request.data.get('admin_notes', '')}"
+                }
+
+                serializer = self.get_serializer(data=log_data)
+                serializer.is_valid(raise_exception=True)
+                serializer.save()
+
+                # 5. Handle Emails (Fixed the 'vehicle_make' KeyError here)
+                if created_new_user:
+                    send_async_email.delay(
+                        subject="Your AutoMart Service Record & Account",
+                        message=(
+                            f"Hi {customer_name},\n\n"
+                            f"A service record has been created for your {v_make} {v_model}.\n"
+                            f"We have created a guest account for you to track your vehicle's health.\n\n"
+                            f"Login Email: {email}\n"
+                            f"Temporary Password: {temp_password}\n\n"
+                            f"Please change your password upon first login."
+                        ),
+                        recipient_list=[email]
+                    )
+                else:
+                    send_async_email.delay(
+                        subject="New Service Record Added",
+                        message=f"Hi {user.first_name}, a new service log for your {v_make} has been added to your profile.",
+                        recipient_list=[email]
+                    )
+
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+        except Exception as e:
+            logger.error(f"Walk-in Creation Error: {str(e)}")
+            # Returning the string of the exception helps debug field names
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

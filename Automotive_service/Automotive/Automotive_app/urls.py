@@ -6,9 +6,10 @@ from .views import (
     AdminBookingViewSet, AdminDentingViewSet,
     RegisterView, login_view, get_user_details, PartOrderViewSet,
     AdminPartOrderViewSet, UserServiceHistoryView,
-    ServiceHistoryUpdateView, # Now exists in views.py
+    ServiceHistoryUpdateView,
     request_password_reset,
-    StaffManagementView, toggle_staff_status,password_reset_confirm, toggle_user_role
+    StaffManagementView, toggle_staff_status,password_reset_confirm, toggle_user_role,
+    WalkInServiceHistoryView
 )
 
 router = DefaultRouter()
@@ -32,6 +33,8 @@ urlpatterns = [
     path('login/', login_view, name='login'), 
     path('user-details/', get_user_details, name='user-details'),
     path('history/', UserServiceHistoryView.as_view(), name='user-history'),
+
+    path('history/walk-in/', WalkInServiceHistoryView.as_view(), name='walk-in-log'),
 
     # Individual Path for History Update
     path('history/<int:pk>/update/', ServiceHistoryUpdateView.as_view(), name='update-history'),

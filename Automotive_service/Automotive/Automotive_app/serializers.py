@@ -124,7 +124,20 @@ class ServiceHistorySerializer(serializers.ModelSerializer):
     class Meta:
         model = ServiceHistory
         fields = [
-            'id', 'user_username', 'vehicle_name', 'vehicle_make', 
-            'services_rendered', 'total_paid', 'odometer_reading', 
-            'completion_date', 'admin_notes'
+            'id', 
+            'user',           # MUST BE HERE TO BE SAVED
+            'vehicle',        # MUST BE HERE TO BE SAVED
+            'user_username', 
+            'vehicle_name', 
+            'vehicle_make', 
+            'services_rendered', 
+            'total_paid', 
+            'odometer_reading', 
+            'completion_date', 
+            'admin_notes'
         ]
+        # Keep the response clean by hiding the raw IDs in the output
+        extra_kwargs = {
+            'user': {'write_only': True},
+            'vehicle': {'write_only': True},
+        }

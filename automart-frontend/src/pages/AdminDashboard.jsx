@@ -9,14 +9,12 @@ import {
     Package, 
     Menu, 
     X, 
-    ShieldCheck, 
     LogOut,
-    Activity,
     Bell,
     ChevronRight,
-    Search,
     Cpu,
-    Monitor
+    Monitor,
+    UserPlus 
 } from 'lucide-react';
 
 // Sub-components
@@ -26,6 +24,7 @@ import OrdersTab from "../components/admin/OrdersTab";
 import DentingTab from "../components/admin/DentingTab";
 import ServicesTab from "../components/admin/ServicesTab";
 import PartsTab from "../components/admin/PartsTab";
+import WalkInEntry from "../components/admin/WalkInEntry"; 
 
 const AdminDashboard = ({ activeTab: routeTab }) => {
     // --- AUTH & ROLES ---
@@ -87,9 +86,11 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
         }
     };
 
+    // --- ACCESS CONTROL ---
     const canSeeTab = (tabName) => {
         if (isSuper || isStaff) return true;
         switch (tabName) {
+            case 'walkin': return isMechanic || isBilling;
             case 'bookings': return isBilling; 
             case 'orders': return isEcommerce;
             case 'denting': return isMechanic;
@@ -101,13 +102,14 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
 
     const navItems = [
         { id: 'bookings', label: 'Operations', icon: <ClipboardList size={18} />, show: canSeeTab('bookings') },
+        { id: 'walkin', label: 'Quick Entry', icon: <UserPlus size={18} />, show: canSeeTab('walkin') }, 
         { id: 'orders', label: 'Logistics', icon: <Truck size={18} />, show: canSeeTab('orders') },
         { id: 'denting', label: 'Fabrication', icon: <Wrench size={18} />, show: canSeeTab('denting') },
         { id: 'services', label: 'Procedures', icon: <Settings size={18} />, show: canSeeTab('services') },
         { id: 'parts', label: 'Inventory', icon: <Package size={18} />, show: canSeeTab('parts') },
     ].filter(t => t.show);
 
-    // --- LOGIC HANDLERS (Same as original) ---
+    // --- LOGIC HANDLERS ---
     const handleFinalizeBooking = async (bookingId, finalAmount) => {
         try {
             await api.post(`/admin-bookings/${bookingId}/finalize_booking/`, { final_amount: parseFloat(finalAmount) });
@@ -190,6 +192,7 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
         } catch (err) { alert("Delete Failed"); }
     };
 
+    // --- AGGREGATED STATS ---
     const stats = {
         totalRevenue: bookings.reduce((acc, curr) => (curr.payment_status === 'PAID' ? acc + Number(curr.final_amount || curr.total_amount || 0) : acc), 0),
         pendingServices: bookings.filter(b => b.status === 'PENDING').length,
@@ -216,7 +219,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
             <header className="sticky top-0 z-[100] bg-slate-900 border-b border-slate-800 px-4 py-3 lg:px-8 shadow-2xl">
                 <div className="max-w-[1800px] mx-auto flex items-center justify-between">
                     
-                    {/* System Identifiers (Minimalist Replacement for Logo) */}
                     <div className="flex items-center gap-4">
                         <div className="flex flex-col border-l-2 border-indigo-500 pl-3">
                             <span className="text-white font-black text-xs tracking-widest uppercase leading-none">Node_Admin</span>
@@ -228,7 +230,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
                         </div>
                     </div>
 
-                    {/* Fluid Desktop Navigation */}
                     <nav className="hidden lg:flex items-center gap-1 bg-slate-950 p-1.5 rounded-xl border border-slate-800 shadow-inner">
                         {navItems.map((item) => (
                             <button
@@ -250,7 +251,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
                         ))}
                     </nav>
 
-                    {/* HUD Status Elements */}
                     <div className="flex items-center gap-3">
                         <div className="hidden md:flex flex-col items-end px-3">
                             <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Access_Level</span>
@@ -274,7 +274,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
             {/* --- MAIN INTERFACE CONTENT --- */}
             <main className="flex-1 w-full max-w-[1800px] mx-auto p-4 sm:p-6 lg:p-10 space-y-6">
                 
-                {/* Contextual Header */}
                 <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-slate-200">
                     <div>
                         <div className="flex items-center gap-2 text-indigo-600 mb-1">
@@ -291,18 +290,22 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
                     </div>
                 </div>
 
-                {/* Dashboard Intelligence Overview */}
                 <div className="grid grid-cols-1">
                     <StatsOverview stats={stats} />
                 </div>
 
-                {/* Primary Data Module */}
                 <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/60 overflow-hidden min-h-[600px]">
                     <div className="p-0 sm:p-2 lg:p-6">
                         <div className="bg-white p-4 sm:p-6 lg:p-8 animate-in fade-in zoom-in-95 duration-500">
                             {activeTab === 'bookings' && canSeeTab('bookings') && (
                                 <BookingTab bookings={bookings} handleStatusChange={handleStatusChange} />
                             )}
+                            
+                            {/* --- WALK-IN COMPONENT --- */}
+                            {activeTab === 'walkin' && canSeeTab('walkin') && (
+                                <WalkInEntry onRecordCreated={fetchAdminData} />
+                            )}
+
                             {activeTab === 'orders' && canSeeTab('orders') && (
                                 <OrdersTab partOrders={partOrders} handlePartOrderStatusChange={handlePartOrderStatusChange} />
                             )}
@@ -333,7 +336,6 @@ const AdminDashboard = ({ activeTab: routeTab }) => {
             {isMobileMenuOpen && (
                 <div className="fixed inset-0 z-[200] lg:hidden">
                     <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" onClick={() => setIsMobileMenuOpen(false)}></div>
-                    
                     <div className="absolute left-0 top-0 bottom-0 w-[85%] max-w-[320px] bg-white shadow-2xl flex flex-col animate-in slide-in-from-left duration-300">
                         <div className="p-6 bg-slate-900 flex items-center justify-between">
                             <div className="flex flex-col">
